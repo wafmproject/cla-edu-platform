@@ -57,7 +57,7 @@ export default function Home() {
               <Code className="w-5 h-5 text-white" />
             </div>
             <span className="text-xl font-bold bg-gradient-to-r from-blue-600 to-purple-600 bg-clip-text text-transparent">
-              LearnCode
+              Codelearnify
             </span>
           </div>
           <div className="flex items-center gap-3">
@@ -241,7 +241,7 @@ export default function Home() {
           <div className="text-center mb-16 sm:mb-24">
             <Badge variant="outline" className="mb-4">
               <Rocket className="w-3 h-3 mr-1" />
-              Why Choose LearnCode
+              Why Choose Codelearnify
             </Badge>
             <h2 className="text-3xl sm:text-5xl font-bold text-slate-900 mb-4">
               Everything you need to master coding
@@ -487,7 +487,7 @@ export default function Home() {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="text-center mb-16">
             <h2 className="text-3xl sm:text-5xl font-bold text-slate-900 mb-4">Loved by learners worldwide</h2>
-            <p className="text-lg text-slate-600">Join 500K+ developers who are learning to code with LearnCode</p>
+            <p className="text-lg text-slate-600">Join 500K+ developers who are learning to code with Codelearnify</p>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
@@ -669,7 +669,7 @@ export default function Home() {
                 <div className="w-8 h-8 bg-gradient-to-br from-blue-600 to-purple-600 rounded-lg flex items-center justify-center">
                   <Code className="w-4 h-4 text-white" />
                 </div>
-                <span className="text-lg font-bold text-white">LearnCode</span>
+                <span className="text-lg font-bold text-white">Codelearnify</span>
               </div>
               <p className="text-sm text-slate-400">The interactive platform for mastering programming skills.</p>
             </div>
@@ -702,7 +702,7 @@ export default function Home() {
             </div>
           </div>
           <div className="border-t border-slate-800 pt-8 flex flex-col md:flex-row items-center justify-between text-sm">
-            <p> 2026 LearnCode. All rights reserved.</p>
+            <p> 2026 Codelearnify. All rights reserved.</p>
             <div className="flex gap-6 mt-4 md:mt-0">
               <a href="#" className="hover:text-white transition">Privacy Policy</a>
               <a href="#" className="hover:text-white transition">Terms of Service</a>

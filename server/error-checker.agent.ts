@@ -1,5 +1,5 @@
 /**
- * Error Checking Agent for LearnCode Platform
+ * Error Checking Agent for Codelearnify Platform
  * 
  * This agent monitors the application for errors and automatically fixes common issues
  * after deployment. It runs periodic health checks and applies fixes as needed.
@@ -201,7 +201,7 @@ class ErrorCheckerAgent {
           {
             role: "system",
             content:
-              "You are an expert DevOps engineer. Provide a concise fix for the following error in a LearnCode platform deployment.",
+              "You are an expert DevOps engineer. Provide a concise fix for the following error in a Codelearnify platform deployment.",
           },
           {
             role: "user",

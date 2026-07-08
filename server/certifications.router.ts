@@ -11,8 +11,8 @@ export const certificationsRouter = router({
         title: "Python for Data Analysis",
         type: "course",
         earnedDate: new Date("2024-03-15"),
-        issuer: "LearnCode",
-        credentialUrl: "https://learncode.com/verify/CERT-2024-001",
+        issuer: "Codelearnify",
+        credentialUrl: "https://codelearnify.com/verify/CERT-2024-001",
         linkedinUrl: "https://linkedin.com/learning/...",
         skills: ["Python", "Pandas", "NumPy", "Data Analysis"],
         rating: 4.9,
@@ -23,8 +23,8 @@ export const certificationsRouter = router({
         title: "Full-Stack Web Development",
         type: "track",
         earnedDate: new Date("2024-02-28"),
-        issuer: "LearnCode",
-        credentialUrl: "https://learncode.com/verify/CERT-2024-002",
+        issuer: "Codelearnify",
+        credentialUrl: "https://codelearnify.com/verify/CERT-2024-002",
         linkedinUrl: "https://linkedin.com/learning/...",
         skills: ["React", "Node.js", "MongoDB", "Web Development"],
         rating: 4.8,
@@ -42,9 +42,9 @@ export const certificationsRouter = router({
         title: "Python for Data Analysis",
         type: "course",
         earnedDate: new Date("2024-03-15"),
-        issuer: "LearnCode",
+        issuer: "Codelearnify",
         issuerLogo: "https://...",
-        credentialUrl: "https://learncode.com/verify/" + input.certificateId,
+        credentialUrl: "https://codelearnify.com/verify/" + input.certificateId,
         credentialId: input.certificateId,
         skills: ["Python", "Pandas", "NumPy", "Data Analysis"],
         coursesCompleted: 8,
@@ -67,8 +67,8 @@ export const certificationsRouter = router({
         title: "Python for Data Analysis",
         recipient: "John Developer",
         earnedDate: new Date("2024-03-15"),
-        issuer: "LearnCode",
-        credentialUrl: "https://learncode.com/verify/" + input.certificateId,
+        issuer: "Codelearnify",
+        credentialUrl: "https://codelearnify.com/verify/" + input.certificateId,
       };
     }),
 
@@ -265,7 +265,7 @@ Become a professional full-stack web developer with this comprehensive certifica
         certificateId: input.certificateId,
         title: "Python for Data Analysis",
         linkedinShareUrl: "https://linkedin.com/learning/...",
-        shareText: "I just earned the Python for Data Analysis certification from LearnCode!",
+        shareText: "I just earned the Python for Data Analysis certification from Codelearnify!",
       };
     }),
 
@@ -291,7 +291,7 @@ Become a professional full-stack web developer with this comprehensive certifica
         icon: "https://...",
         criteria: "Complete 5 Python courses and score 90+ on all assessments",
         earnedDate: new Date("2024-03-15"),
-        shareUrl: "https://learncode.com/badges/" + input.badgeId,
+        shareUrl: "https://codelearnify.com/badges/" + input.badgeId,
       };
     }),
 });

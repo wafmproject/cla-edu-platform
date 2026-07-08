@@ -1,340 +1,105 @@
-# LearnCode Deployment Guide
-
-## Pre-Deployment Checklist
-
-Before deploying LearnCode to production, ensure all items are completed:
-
-- [x] All tests passing (30+ tests)
-- [x] Database schema finalized
-- [x] Environment variables configured
-- [x] Landing page complete
-- [x] Authentication working
-- [x] Core features implemented
-- [ ] Payment provider integrated
-- [ ] SSL/TLS certificate configured
-- [ ] Monitoring and logging set up
-- [ ] Backup strategy defined
-
-## Deployment Options
-
-### Option 1: Manus Hosting (Recommended)
-
-LearnCode is built on Manus and can be deployed directly through the platform.
-
-**Steps:**
-1. Create a checkpoint in the Management UI
-2. Click the "Publish" button
-3. Configure your domain (auto-generated or custom)
-4. Enable SSL/TLS (automatic)
-5. Monitor via Dashboard
-
-**Benefits:**
-- One-click deployment
-- Automatic SSL/TLS
-- Built-in monitoring
-- Automatic backups
-- Zero-downtime updates
-
-### Option 2: Docker Deployment
-
-Deploy LearnCode as a Docker container:
-
-```dockerfile
-FROM node:20-alpine
-
-WORKDIR /app
-
-COPY package.json pnpm-lock.yaml ./
-RUN npm install -g pnpm && pnpm install --frozen-lockfile
-
-COPY . .
-
-RUN pnpm build
-
-EXPOSE 3000
-
-CMD ["pnpm", "start"]
-```
-
-**Build and run:**
-```bash
-docker build -t learncode:latest .
-docker run -p 3000:3000 \
-  -e DATABASE_URL="mysql://..." \
-  -e JWT_SECRET="..." \
-  learncode:latest
-```
-
-### Option 3: Traditional Hosting
-
-Deploy to services like Railway, Render, or Heroku:
-
-**Requirements:**
-- Node.js 20+
-- MySQL 8.0+
-- 512MB RAM minimum
-- 1GB storage
-
-**Build steps:**
-```bash
-pnpm install
-pnpm build
-pnpm start
-```
-
-## Environment Configuration
-
-### Required Variables
-
-```env
-# Database
-DATABASE_URL=mysql://user:password@host:3306/database
-
-# Authentication
-JWT_SECRET=<generate-random-32-char-string>
-VITE_APP_ID=<manus-oauth-app-id>
-OAUTH_SERVER_URL=https://api.manus.im
-VITE_OAUTH_PORTAL_URL=https://manus.im
-
-# Optional: Payment Providers
-STRIPE_SECRET_KEY=<stripe-key>
-VITE_STRIPE_PUBLISHABLE_KEY=<stripe-key>
-BENEFITPAY_API_KEY=<benefitpay-key>
-```
-
-### Generate JWT Secret
-
-```bash
-node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
-```
-
-## Database Deployment
-
-### MySQL Setup
-
-1. Create database:
-```sql
-CREATE DATABASE learncode CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
-```
-
-2. Create user:
-```sql
-CREATE USER 'learncode'@'localhost' IDENTIFIED BY 'secure-password';
-GRANT ALL PRIVILEGES ON learncode.* TO 'learncode'@'localhost';
-FLUSH PRIVILEGES;
-```
-
-3. Run migrations:
-```bash
-DATABASE_URL="mysql://learncode:password@localhost/learncode" pnpm drizzle-kit migrate
-```
-
-4. Seed data (optional):
-```bash
-node seed-db.mjs
-```
-
-## Performance Optimization
-
-### Caching Strategy
-
-- Browser caching: 1 year for static assets
-- API caching: 5 minutes for course data
-- Database query caching: 10 minutes for leaderboard
-
-### Database Optimization
-
-```sql
--- Create indexes for common queries
-CREATE INDEX idx_user_openid ON users(openId);
-CREATE INDEX idx_course_category ON courses(category);
-CREATE INDEX idx_lesson_course ON lessons(courseId);
-CREATE INDEX idx_progress_user ON userProgress(userId);
-CREATE INDEX idx_streak_user ON streaks(userId);
-```
-
-### CDN Configuration
-
-- Serve static assets from CDN
-- Cache images for 30 days
-- Cache CSS/JS for 1 year with versioning
-
-## Monitoring & Logging
-
-### Application Monitoring
-
-Track key metrics:
-- Page load time
-- API response time
-- Error rate
-- User sessions
-- Course completion rate
-
-### Error Tracking
-
-```javascript
-// Sentry integration example
-import * as Sentry from "@sentry/react";
-
-Sentry.init({
-  dsn: "https://your-sentry-dsn@sentry.io/project-id",
-  environment: process.env.NODE_ENV,
-  tracesSampleRate: 0.1,
-});
-```
-
-### Logging
-
-- Server logs: `/var/log/learncode/server.log`
-- Error logs: `/var/log/learncode/error.log`
-- Access logs: `/var/log/learncode/access.log`
-
-## Security Hardening
-
-### SSL/TLS
-
-- Enforce HTTPS only
-- Use TLS 1.2+
-- Enable HSTS header
-- Certificate auto-renewal
-
-### Headers
-
-```javascript
-// Security headers
-app.use((req, res, next) => {
-  res.setHeader("X-Content-Type-Options", "nosniff");
-  res.setHeader("X-Frame-Options", "DENY");
-  res.setHeader("X-XSS-Protection", "1; mode=block");
-  res.setHeader("Referrer-Policy", "strict-origin-when-cross-origin");
-  next();
-});
-```
-
-### Database Security
-
-- Use strong passwords
-- Enable SSL for database connections
-- Regular backups
-- Access control lists
-
-### API Security
-
-- Rate limiting: 100 requests/minute per IP
-- CORS configuration: Allow only trusted origins
-- Input validation: Sanitize all user input
-- SQL injection prevention: Use parameterized queries
-
-## Backup & Recovery
-
-### Automated Backups
-
-Daily backups at 2 AM UTC:
-```bash
-mysqldump -u learncode -p learncode > /backups/learncode-$(date +%Y%m%d).sql
-```
-
-### Restore from Backup
-
-```bash
-mysql -u learncode -p learncode < /backups/learncode-20260604.sql
-```
-
-### Backup Retention
-
-- Daily: Keep 7 days
-- Weekly: Keep 4 weeks
-- Monthly: Keep 12 months
-
-## Scaling Strategy
-
-### Horizontal Scaling
-
-1. Load balancer (Nginx/HAProxy)
-2. Multiple app instances
-3. Shared database
-4. Redis cache layer
-
-### Vertical Scaling
-
-- Increase server RAM
-- Upgrade CPU
-- Optimize database queries
-- Enable query caching
-
-## Post-Deployment
-
-### Verification
-
-- [ ] Landing page loads
-- [ ] OAuth login works
-- [ ] Courses display correctly
-- [ ] Code editor functions
-- [ ] Leaderboard updates
-- [ ] Streak tracking works
-- [ ] Badges awarded
-- [ ] All tests pass
-
-### Monitoring
-
-- Set up uptime monitoring
-- Configure error alerts
-- Track performance metrics
-- Monitor database health
-
-### Maintenance
-
-- Weekly: Check error logs
-- Monthly: Review performance metrics
-- Quarterly: Security audit
-- Annually: Penetration testing
-
-## Rollback Procedure
-
-If deployment fails:
-
-1. Identify the issue
-2. Revert to previous checkpoint
-3. Fix the problem
-4. Test thoroughly
-5. Redeploy
-
-## Support & Troubleshooting
-
-### Common Issues
-
-**Database Connection Error**
-```bash
-# Check connection string
-echo $DATABASE_URL
-
-# Test connection
-mysql -u learncode -p -h host learncode
-```
-
-**High Memory Usage**
-```bash
-# Check Node process
-ps aux | grep node
-
-# Restart service
-systemctl restart learncode
-```
-
-**Slow API Responses**
-```bash
-# Check database queries
-EXPLAIN SELECT * FROM courses;
-
-# Add indexes if needed
-CREATE INDEX idx_name ON table(column);
-```
-
-## Contact & Support
-
-For deployment issues, contact the development team or consult the Manus documentation.
+# Codelearnify Deployment Guide
+
+This app is a standalone Node.js/Express + React app (see `MIGRATION.md` for
+the conversion away from Manus.im). It needs somewhere to *run* a persistent
+Node process (not a static host, and not Cloudflare Pages/Workers on its own —
+this isn't an edge-compatible app because of the MySQL connection and
+Node-native dependencies).
+
+Two supported paths below. Either works well with `codelearnify.com` on
+Cloudflare — Cloudflare only needs to handle DNS (+ optional proxy/CDN) in
+front of wherever the app actually runs.
+
+## Pre-deployment checklist
+
+- [x] Standalone auth (email/password + JWT) — done, tested
+- [x] Password reset + email verification — done, tested
+- [x] AI features wired to the Anthropic API directly
+- [x] File storage wired to direct S3 (or R2/B2/Spaces/MinIO)
+- [x] All 441 tests passing against a real MySQL database
+- [x] Production build (`npm run build`) verified working
+- [ ] Real `ANTHROPIC_API_KEY`, `S3_*`, and `SMTP_*` credentials (you'll add these at deploy time)
+- [ ] Stripe keys, if you want live billing
 
 ---
 
-**Last Updated**: June 2026
-**Version**: 1.0.0
+## Option A: Railway (simplest — recommended to start)
+
+Railway runs the Node app and gives you a managed MySQL with almost no setup.
+
+1. **Push this repo** — already done: `github.com/wafmproject/cla-edu-platform`.
+2. **Create a Railway project** → "Deploy from GitHub repo" → select `cla-edu-platform`.
+3. **Add a MySQL database** in the same Railway project (Railway → New → Database → MySQL). It gives you a `DATABASE_URL` automatically — copy it.
+4. **Set environment variables** on the app service (Railway → Variables), using `.env.example` as the checklist:
+   - `JWT_SECRET` — generate with `openssl rand -base64 48`
+   - `DATABASE_URL` — from step 3
+   - `APP_URL` — `https://codelearnify.com` (used to build links in verification/reset emails)
+   - `ANTHROPIC_API_KEY` — from console.anthropic.com
+   - `S3_BUCKET`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY` (+ `S3_ENDPOINT`/`S3_REGION` if using R2/B2/Spaces instead of AWS)
+   - `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `SMTP_FROM`, `OWNER_EMAIL`
+   - `NODE_ENV=production`
+5. **Run the DB migration once**, from your machine (with Railway's `DATABASE_URL` set locally) or via Railway's shell:
+   ```bash
+   DATABASE_URL="<railway mysql url>" npm run db:push
+   ```
+6. **Custom domain**: Railway → Settings → Networking → "Custom Domain" → enter `codelearnify.com` (and/or `www.codelearnify.com`). Railway gives you a CNAME target.
+7. **Cloudflare DNS**: in the Cloudflare dashboard for `codelearnify.com`:
+   - Add a CNAME record: `codelearnify.com` (or `www`) → the Railway target Railway gave you.
+   - SSL/TLS mode: set to **Full (strict)** (Railway terminates TLS with a valid cert, so strict works and is safest).
+   - You can leave the record proxied (orange cloud) for Cloudflare's CDN/DDoS protection, or grey-cloud it (DNS only) if you'd rather Railway's cert be hit directly — both work; proxied is generally fine.
+8. Visit `https://codelearnify.com` once DNS propagates (usually minutes).
+
+Render and Fly.io both work the same way (git-based deploy + managed Postgres/MySQL add-on or an external managed DB + custom domain + Cloudflare CNAME) if you'd rather use one of those instead of Railway.
+
+---
+
+## Option B: Your own VPS with Docker + Cloudflare
+
+Use this if you want full control (e.g. a Hetzner/DigitalOcean droplet) instead of a managed platform.
+
+1. **Provision a small VPS** (2 vCPU / 4GB RAM is plenty to start) with Docker installed.
+2. **Clone the repo** on the VPS:
+   ```bash
+   git clone https://github.com/wafmproject/cla-edu-platform.git
+   cd cla-edu-platform
+   cp .env.example .env   # fill in real values
+   ```
+3. **Use a managed MySQL** (recommended — PlanetScale, or your VPS provider's managed DB) rather than the bundled `db` service in `docker-compose.yml`, so backups/failover aren't your problem. If you do want a self-hosted DB, `docker-compose.yml` includes a `db` service — just change the default passwords first.
+4. **Build and run**:
+   ```bash
+   docker compose up -d --build
+   ```
+   (Or without compose: `docker build -t codelearnify . && docker run -d -p 3000:3000 --env-file .env codelearnify`)
+5. **Run the migration** against your database:
+   ```bash
+   DATABASE_URL="<your db url>" npm run db:push
+   ```
+6. **Put a reverse proxy in front** (Caddy or nginx) for TLS termination, or terminate TLS at Cloudflare instead:
+   - **Simplest**: Cloudflare DNS record → your VPS IP, proxied (orange cloud) — Cloudflare handles public-facing TLS for you. Set Cloudflare SSL/TLS mode to **Flexible** only if your origin serves plain HTTP on port 3000 (fine to start, but for real security run Caddy with automatic HTTPS on the origin and switch Cloudflare to **Full (strict)**).
+   - **More robust**: install [Caddy](https://caddyserver.com/) on the VPS as a reverse proxy in front of the Docker container — it gets you free auto-renewing certs — then set Cloudflare to **Full (strict)**.
+7. Point DNS: Cloudflare → `codelearnify.com` → A record → your VPS's public IP.
+
+---
+
+## Environment variables reference
+
+See `.env.example` in the repo root for the full list with comments. Required at minimum: `JWT_SECRET`, `DATABASE_URL`. Required for AI features: `ANTHROPIC_API_KEY`. Required for uploads: the `S3_*` vars. Required for verification/reset emails to actually send (rather than just log): the `SMTP_*` vars.
+
+## Verifying after deploy
+
+Quick smoke test once it's live:
+```bash
+curl -s https://codelearnify.com/api/auth/me
+# expect: {"user":null}
+
+curl -s -X POST https://codelearnify.com/api/auth/register \
+  -H "Content-Type: application/json" \
+  -d '{"email":"you@codelearnify.com","password":"a-real-password","name":"Test"}'
+# expect: {"user":{"id":...}} and a verification email in your inbox
+```
+
+## Not yet done (follow-up work)
+
+- CI (GitHub Actions) to run `npm run check` + `npm test` on every push — not set up yet.
+- Automated DB backups — depends on which managed DB you choose; most (PlanetScale, Railway, RDS) offer this built-in, just needs enabling.
+- Rate limiting on `/api/auth/*` (register/login/reset) to slow down brute-force/abuse — not yet added.

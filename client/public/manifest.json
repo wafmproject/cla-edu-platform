@@ -1,6 +1,6 @@
 {
-  "name": "LearnCode - Interactive Coding Education Platform",
-  "short_name": "LearnCode",
+  "name": "Codelearnify - Interactive Coding Education Platform",
+  "short_name": "Codelearnify",
   "description": "Master coding with interactive lessons, gamification, and community support",
   "start_url": "/",
   "display": "standalone",
@@ -25,7 +25,7 @@
   "categories": ["education", "productivity"],
   "screenshots": [
     {
-      "src": "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 540 720'><rect fill='%23f8fafc' width='540' height='720'/><text x='50%' y='50%' font-size='60' fill='%233b82f6' text-anchor='middle' dominant-baseline='central' font-weight='bold'>LearnCode</text></svg>",
+      "src": "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 540 720'><rect fill='%23f8fafc' width='540' height='720'/><text x='50%' y='50%' font-size='60' fill='%233b82f6' text-anchor='middle' dominant-baseline='central' font-weight='bold'>Codelearnify</text></svg>",
       "sizes": "540x720",
       "type": "image/svg+xml",
       "form_factor": "narrow"

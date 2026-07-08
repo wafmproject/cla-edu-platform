@@ -65,7 +65,7 @@ describe("Referral Router", () => {
     const caller = referralRouter.createCaller(mockCtx as any);
     const result = await caller.shareReferralLink({
       platform: "twitter",
-      message: "Join me on LearnCode!",
+      message: "Join me on Codelearnify!",
     });
 
     expect(result.success).toBe(true);

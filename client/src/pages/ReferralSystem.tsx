@@ -61,7 +61,7 @@ export function ReferralSystem() {
   const handleShare = async (platform: "twitter" | "facebook" | "linkedin" | "whatsapp" | "email") => {
     await shareReferralMutation.mutateAsync({
       platform,
-      message: `Join me on LearnCode and get 200 bonus XP! Use my referral code: ${stats?.referralCode}`,
+      message: `Join me on Codelearnify and get 200 bonus XP! Use my referral code: ${stats?.referralCode}`,
     });
   };
 
@@ -82,7 +82,7 @@ export function ReferralSystem() {
               <Gift className="w-8 h-8 text-purple-500" />
               Referral Program
             </h1>
-            <p className="text-gray-600 mt-1">Earn rewards by inviting friends to LearnCode</p>
+            <p className="text-gray-600 mt-1">Earn rewards by inviting friends to Codelearnify</p>
           </div>
         </div>
 

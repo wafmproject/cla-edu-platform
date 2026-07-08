@@ -20,7 +20,7 @@ export const livecodingRouter = router({
         sessionId: Math.floor(Math.random() * 10000),
         sessionCode: "SESSION-" + Math.random().toString(36).substring(7).toUpperCase(),
         message: "Live session created successfully",
-        joinUrl: "https://learncode.com/live/SESSION-ABC123",
+        joinUrl: "https://codelearnify.com/live/SESSION-ABC123",
       };
     }),
 

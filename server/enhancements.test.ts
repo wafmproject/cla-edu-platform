@@ -108,7 +108,7 @@ describe("Enhancement Features", () => {
         courseTitle: "Advanced React",
         issueDate: new Date(),
         expiryDate: null,
-        credentialUrl: "https://learncode.com/verify/CERT-12345",
+        credentialUrl: "https://codelearnify.com/verify/CERT-12345",
       };
       expect(certificate.id).toBeDefined();
       expect(certificate.credentialUrl).toContain("verify");
@@ -118,11 +118,11 @@ describe("Enhancement Features", () => {
       const verification = {
         certificateId: "CERT-12345",
         isValid: true,
-        issuer: "LearnCode",
+        issuer: "Codelearnify",
         course: "Advanced React",
       };
       expect(verification.isValid).toBe(true);
-      expect(verification.issuer).toBe("LearnCode");
+      expect(verification.issuer).toBe("Codelearnify");
     });
 
     it("should share certificate to LinkedIn", () => {

@@ -199,7 +199,7 @@ describe("Achievements System", () => {
     const result = {
       success: true,
       platform: "twitter",
-      shareUrl: "https://learncode.com/achievement/1",
+      shareUrl: "https://codelearnify.com/achievement/1",
     };
     expect(result.success).toBe(true);
     expect(result.shareUrl).toBeTruthy();

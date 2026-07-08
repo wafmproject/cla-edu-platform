@@ -148,9 +148,9 @@ export const achievementsRouter = router({
     )
     .mutation(async ({ input }) => {
       const shareMessages = {
-        twitter: `🎉 I just unlocked an achievement on LearnCode! #LearnCode #Achievement`,
-        linkedin: `I'm excited to share that I've achieved a new milestone on LearnCode!`,
-        facebook: `I just earned a new achievement on LearnCode! Join me in learning.`,
+        twitter: `🎉 I just unlocked an achievement on Codelearnify! #Codelearnify #Achievement`,
+        linkedin: `I'm excited to share that I've achieved a new milestone on Codelearnify!`,
+        facebook: `I just earned a new achievement on Codelearnify! Join me in learning.`,
         email: `I wanted to share my achievement with you!`,
       };
 
@@ -159,7 +159,7 @@ export const achievementsRouter = router({
         userId: input.userId,
         achievementId: input.achievementId,
         platform: input.platform,
-        shareUrl: `https://learncode.com/achievement/${input.achievementId}`,
+        shareUrl: `https://codelearnify.com/achievement/${input.achievementId}`,
         message: input.customMessage || shareMessages[input.platform],
         sharedAt: new Date().toISOString(),
       };

@@ -24,6 +24,10 @@ export const users = mysqlTable("users", {
   loginMethod: varchar("loginMethod", { length: 64 }),
   passwordHash: varchar("passwordHash", { length: 255 }),
   emailVerified: boolean("emailVerified").default(false),
+  emailVerifyTokenHash: varchar("emailVerifyTokenHash", { length: 128 }),
+  emailVerifyExpires: timestamp("emailVerifyExpires"),
+  resetPasswordTokenHash: varchar("resetPasswordTokenHash", { length: 128 }),
+  resetPasswordExpires: timestamp("resetPasswordExpires"),
   role: mysqlEnum("role", ["user", "admin", "super_admin"]).default("user").notNull(),
   isSuperAdmin: boolean("isSuperAdmin").default(false),
   

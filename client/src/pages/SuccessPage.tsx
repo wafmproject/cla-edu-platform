@@ -65,13 +65,13 @@ export default function SuccessPage() {
   }, [navigate]);
 
   const handleShare = (platform: 'twitter' | 'linkedin' | 'copy') => {
-    const message = "🎉 I just upgraded to Premium on LearnCode! Unlock exclusive features and accelerate my learning journey. Join me today!";
+    const message = "🎉 I just upgraded to Premium on Codelearnify! Unlock exclusive features and accelerate my learning journey. Join me today!";
     const url = window.location.origin;
 
     switch (platform) {
       case 'twitter':
         window.open(
-          `https://twitter.com/intent/tweet?text=${encodeURIComponent(message)}&url=${encodeURIComponent(url)}&hashtags=LearnCode,Premium,Learning`,
+          `https://twitter.com/intent/tweet?text=${encodeURIComponent(message)}&url=${encodeURIComponent(url)}&hashtags=Codelearnify,Premium,Learning`,
           '_blank',
           'width=600,height=400'
         );

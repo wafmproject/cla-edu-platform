@@ -56,7 +56,7 @@ class SMTPService {
 
     try {
       const mailOptions = {
-        from: options.from || this.config?.from || "noreply@learncode.com",
+        from: options.from || this.config?.from || "noreply@codelearnify.com",
         to: options.to,
         subject: options.subject,
         html: options.html,
@@ -152,7 +152,7 @@ export function initializeSMTP() {
       user: process.env.SMTP_USER || "",
       pass: process.env.SMTP_PASSWORD || "",
     },
-    from: process.env.SMTP_FROM || "noreply@learncode.com",
+    from: process.env.SMTP_FROM || "noreply@codelearnify.com",
   };
 
   if (!config.auth.user || !config.auth.pass) {
@@ -182,13 +182,13 @@ export const emailTemplates = {
         <p style="background-color: #f0f0f0; padding: 15px; border-radius: 5px;">
           <strong>Keep learning today to maintain your streak!</strong>
         </p>
-        <a href="https://learncode.com/dashboard" style="display: inline-block; background-color: #ff6b35; color: white; padding: 10px 20px; text-decoration: none; border-radius: 5px; margin-top: 15px;">
+        <a href="https://codelearnify.com/dashboard" style="display: inline-block; background-color: #ff6b35; color: white; padding: 10px 20px; text-decoration: none; border-radius: 5px; margin-top: 15px;">
           Continue Learning
         </a>
         <hr style="margin: 30px 0; border: none; border-top: 1px solid #ddd;">
         <p style="font-size: 12px; color: #666;">
           You're receiving this email because you have streak reminders enabled. 
-          <a href="https://learncode.com/notification-preferences">Manage preferences</a>
+          <a href="https://codelearnify.com/notification-preferences">Manage preferences</a>
         </p>
       </div>
     `,
@@ -208,12 +208,12 @@ export const emailTemplates = {
           You earned <span style="color: #4CAF50;">+${bonusXP} XP</span> and advanced to <span style="color: #4CAF50;">${tier} Tier</span>!
         </p>
         <p>Keep referring friends to unlock more rewards and exclusive badges!</p>
-        <a href="https://learncode.com/referral" style="display: inline-block; background-color: #4CAF50; color: white; padding: 10px 20px; text-decoration: none; border-radius: 5px; margin-top: 15px;">
+        <a href="https://codelearnify.com/referral" style="display: inline-block; background-color: #4CAF50; color: white; padding: 10px 20px; text-decoration: none; border-radius: 5px; margin-top: 15px;">
           View Your Referrals
         </a>
         <hr style="margin: 30px 0; border: none; border-top: 1px solid #ddd;">
         <p style="font-size: 12px; color: #666;">
-          <a href="https://learncode.com/notification-preferences">Manage preferences</a>
+          <a href="https://codelearnify.com/notification-preferences">Manage preferences</a>
         </p>
       </div>
     `,
@@ -235,12 +235,12 @@ export const emailTemplates = {
           Reward: <span style="color: #FFB300;">+${xpReward} XP</span>
         </p>
         <p>Keep up the great work and unlock more achievements!</p>
-        <a href="https://learncode.com/profile" style="display: inline-block; background-color: #FFB300; color: white; padding: 10px 20px; text-decoration: none; border-radius: 5px; margin-top: 15px;">
+        <a href="https://codelearnify.com/profile" style="display: inline-block; background-color: #FFB300; color: white; padding: 10px 20px; text-decoration: none; border-radius: 5px; margin-top: 15px;">
           View Your Profile
         </a>
         <hr style="margin: 30px 0; border: none; border-top: 1px solid #ddd;">
         <p style="font-size: 12px; color: #666;">
-          <a href="https://learncode.com/notification-preferences">Manage preferences</a>
+          <a href="https://codelearnify.com/notification-preferences">Manage preferences</a>
         </p>
       </div>
     `,
@@ -268,12 +268,12 @@ export const emailTemplates = {
           <p><strong>⏰ Time:</strong> ${eventTime}</p>
           <p><strong>📝 Description:</strong> ${eventDescription}</p>
         </div>
-        <a href="https://learncode.com/events" style="display: inline-block; background-color: #2196F3; color: white; padding: 10px 20px; text-decoration: none; border-radius: 5px; margin-top: 15px;">
+        <a href="https://codelearnify.com/events" style="display: inline-block; background-color: #2196F3; color: white; padding: 10px 20px; text-decoration: none; border-radius: 5px; margin-top: 15px;">
           Register Now
         </a>
         <hr style="margin: 30px 0; border: none; border-top: 1px solid #ddd;">
         <p style="font-size: 12px; color: #666;">
-          <a href="https://learncode.com/notification-preferences">Manage preferences</a>
+          <a href="https://codelearnify.com/notification-preferences">Manage preferences</a>
         </p>
       </div>
     `,
@@ -294,12 +294,12 @@ export const emailTemplates = {
           <p style="color: #666; margin: 10px 0;">Completed on ${completionDate}</p>
         </div>
         <p>Your certificate is ready to download and share with your network!</p>
-        <a href="https://learncode.com/certificates" style="display: inline-block; background-color: #9C27B0; color: white; padding: 10px 20px; text-decoration: none; border-radius: 5px; margin-top: 15px;">
+        <a href="https://codelearnify.com/certificates" style="display: inline-block; background-color: #9C27B0; color: white; padding: 10px 20px; text-decoration: none; border-radius: 5px; margin-top: 15px;">
           Download Certificate
         </a>
         <hr style="margin: 30px 0; border: none; border-top: 1px solid #ddd;">
         <p style="font-size: 12px; color: #666;">
-          <a href="https://learncode.com/notification-preferences">Manage preferences</a>
+          <a href="https://codelearnify.com/notification-preferences">Manage preferences</a>
         </p>
       </div>
     `,

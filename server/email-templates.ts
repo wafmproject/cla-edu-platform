@@ -1,5 +1,5 @@
 /**
- * Email Templates for LearnCode Platform
+ * Email Templates for Codelearnify Platform
  * Handles streak reminders, referral bonuses, achievements, and events
  */
 
@@ -64,7 +64,7 @@ export const streakReminderTemplate: EmailTemplate = {
     </div>
     
     <div class="footer">
-      <p>© 2026 LearnCode. All rights reserved.</p>
+      <p>© 2026 Codelearnify. All rights reserved.</p>
       <p><a href="${data.preferencesUrl}">Manage notification preferences</a></p>
     </div>
   </div>
@@ -107,7 +107,7 @@ export const referralBonusTemplate: EmailTemplate = {
     <div class="content">
       <p>Hi ${data.userName},</p>
       
-      <p><strong>${data.referredName}</strong> just completed their first course on LearnCode! 🎓</p>
+      <p><strong>${data.referredName}</strong> just completed their first course on Codelearnify! 🎓</p>
       
       <div class="reward-box">
         <p>You've earned:</p>
@@ -129,7 +129,7 @@ export const referralBonusTemplate: EmailTemplate = {
     </div>
     
     <div class="footer">
-      <p>© 2026 LearnCode. All rights reserved.</p>
+      <p>© 2026 Codelearnify. All rights reserved.</p>
       <p><a href="${data.preferencesUrl}">Manage notification preferences</a></p>
     </div>
   </div>
@@ -189,13 +189,13 @@ export const achievementTemplate: EmailTemplate = {
         </ul>
       </div>
       
-      <p>You're making amazing progress on LearnCode! Keep up the great work and unlock more achievements.</p>
+      <p>You're making amazing progress on Codelearnify! Keep up the great work and unlock more achievements.</p>
       
       <a href="${data.profileUrl}" class="cta-button">View Your Achievements</a>
     </div>
     
     <div class="footer">
-      <p>© 2026 LearnCode. All rights reserved.</p>
+      <p>© 2026 Codelearnify. All rights reserved.</p>
       <p><a href="${data.preferencesUrl}">Manage notification preferences</a></p>
     </div>
   </div>
@@ -269,7 +269,7 @@ export const eventInvitationTemplate: EmailTemplate = {
     </div>
     
     <div class="footer">
-      <p>© 2026 LearnCode. All rights reserved.</p>
+      <p>© 2026 Codelearnify. All rights reserved.</p>
       <p><a href="${data.preferencesUrl}">Manage notification preferences</a></p>
     </div>
   </div>
@@ -348,7 +348,7 @@ export const certificateTemplate: EmailTemplate = {
     </div>
     
     <div class="footer">
-      <p>© 2026 LearnCode. All rights reserved.</p>
+      <p>© 2026 Codelearnify. All rights reserved.</p>
       <p><a href="${data.preferencesUrl}">Manage notification preferences</a></p>
     </div>
   </div>

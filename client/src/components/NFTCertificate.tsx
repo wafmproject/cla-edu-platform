@@ -39,7 +39,7 @@ export default function NFTCertificate({
   };
 
   const handleShare = (platform: string) => {
-    const text = `I just completed ${courseName} on LearnCode and earned an NFT certificate! 🎓`;
+    const text = `I just completed ${courseName} on Codelearnify and earned an NFT certificate! 🎓`;
     const url = nftData?.contractAddress || "https://learncode.io";
 
     switch (platform) {

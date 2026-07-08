@@ -1,8 +1,14 @@
 import { COOKIE_NAME, ONE_YEAR_MS } from "@shared/const";
 import { getSessionCookieOptions } from "./_core/cookies";
 import { sdk } from "./_core/sdk";
+import {
+  sendVerificationEmail,
+  verifyEmailToken,
+  sendPasswordResetEmail,
+  resetPasswordWithToken,
+} from "./_core/email-auth";
 import { systemRouter } from "./_core/systemRouter";
-import { publicProcedure, protectedProcedure, router } from "./_core/trpc";
+import { publicProcedure, protectedProcedure, rateLimitedProcedure, router } from "./_core/trpc";
 import { getUserProgress, getUserSubscription, getLeaderboard, upsertUser, getDb } from "./db";
 import { eq } from "drizzle-orm";
 import { users, challenges } from "../drizzle/schema";
@@ -50,7 +56,7 @@ export const appRouter = router({
   system: systemRouter,
   auth: router({
     me: publicProcedure.query(opts => opts.ctx.user),
-    register: publicProcedure
+    register: rateLimitedProcedure
       .input(
         z.object({
           email: z.string().email(),
@@ -65,9 +71,46 @@ export const appRouter = router({
           ...cookieOptions,
           maxAge: ONE_YEAR_MS,
         });
+        sendVerificationEmail(user).catch(err =>
+          console.error("[Auth] Failed to send verification email:", err)
+        );
         return { id: user.id, name: user.name, email: user.email };
       }),
-    login: publicProcedure
+    verifyEmail: publicProcedure
+      .input(z.object({ token: z.string() }))
+      .mutation(async ({ input }) => {
+        const result = await verifyEmailToken(input.token);
+        if (!result.ok) {
+          throw new Error(result.error);
+        }
+        return { success: true } as const;
+      }),
+    resendVerificationEmail: protectedProcedure.mutation(async ({ ctx }) => {
+      if (ctx.user.emailVerified) {
+        return { alreadyVerified: true } as const;
+      }
+      await sendVerificationEmail(ctx.user);
+      return { alreadyVerified: false } as const;
+    }),
+    requestPasswordReset: rateLimitedProcedure
+      .input(z.object({ email: z.string().email() }))
+      .mutation(async ({ input }) => {
+        await sendPasswordResetEmail(input.email);
+        // Always return success, regardless of whether the email exists,
+        // to avoid leaking which addresses are registered.
+        return { success: true } as const;
+      }),
+    resetPassword: rateLimitedProcedure
+      .input(z.object({ token: z.string(), newPassword: z.string().min(8) }))
+      .mutation(async ({ input }) => {
+        const passwordHash = await sdk.hashPassword(input.newPassword);
+        const result = await resetPasswordWithToken(input.token, passwordHash);
+        if (!result.ok) {
+          throw new Error(result.error);
+        }
+        return { success: true } as const;
+      }),
+    login: rateLimitedProcedure
       .input(z.object({ email: z.string().email(), password: z.string() }))
       .mutation(async ({ ctx, input }) => {
         const { sessionToken, user } = await sdk.loginWithPassword(input);

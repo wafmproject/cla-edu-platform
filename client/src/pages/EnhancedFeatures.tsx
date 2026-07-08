@@ -148,7 +148,7 @@ export default function EnhancedFeatures() {
           <div className="p-6 bg-white rounded-lg border border-slate-200 shadow-sm">
             <h3 className="font-semibold text-slate-900 mb-2">🛍️ Marketplace</h3>
             <p className="text-sm text-slate-600">
-              Create and monetize your own courses on the LearnCode marketplace.
+              Create and monetize your own courses on the Codelearnify marketplace.
             </p>
           </div>
 

@@ -4,6 +4,8 @@ export const ENV = {
   databaseUrl: process.env.DATABASE_URL ?? "",
   ownerOpenId: process.env.OWNER_OPEN_ID ?? "",
   isProduction: process.env.NODE_ENV === "production",
+  // Base URL used to build links in emails (password reset, verification).
+  appUrl: process.env.APP_URL ?? "http://localhost:3000",
   // Direct Anthropic API (replaces the former Manus "forge" LLM proxy)
   anthropicApiKey: process.env.ANTHROPIC_API_KEY ?? "",
   anthropicModel: process.env.ANTHROPIC_MODEL ?? "claude-sonnet-5",

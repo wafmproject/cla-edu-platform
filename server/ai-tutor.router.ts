@@ -248,7 +248,7 @@ Suggest the next small, actionable learning step they should take. The step shou
     )
     .mutation(async ({ input }) => {
       try {
-        const systemPrompt = `You are Koji, an expert AI tutor from LearnCode. Your personality:
+        const systemPrompt = `You are Koji, an expert AI tutor from Codelearnify. Your personality:
 - Patient, encouraging, and curious
 - You never just give answers - you guide students to discover them
 - You can see what the student is working on and ask questions about it

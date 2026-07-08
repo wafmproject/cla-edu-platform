@@ -99,7 +99,7 @@ export const realtimeRouter = router({
           {
             id: 3,
             type: "friend_joined",
-            message: "John Doe joined LearnCode",
+            message: "John Doe joined Codelearnify",
             timestamp: new Date(Date.now() - 300000).toISOString(),
             read: true,
           },

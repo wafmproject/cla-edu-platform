@@ -57,7 +57,7 @@ export default function Onboarding() {
         learningGoal: goal,
         recommendedPath: recommendedPath[0] || "python-fundamentals",
       });
-      toast.success("Onboarding complete! Welcome to LearnCode");
+      toast.success("Onboarding complete! Welcome to Codelearnify");
       navigate("/dashboard", { replace: true });
     } catch (error) {
       toast.error("Failed to complete onboarding");

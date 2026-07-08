@@ -122,6 +122,75 @@ export async function getUserByEmail(email: string) {
   return result.length > 0 ? result[0] : undefined;
 }
 
+export async function setEmailVerifyToken(
+  userId: number,
+  tokenHash: string,
+  expires: Date
+): Promise<void> {
+  const db = await getDb();
+  if (!db) return;
+  await db
+    .update(users)
+    .set({ emailVerifyTokenHash: tokenHash, emailVerifyExpires: expires })
+    .where(eq(users.id, userId));
+}
+
+export async function getUserByEmailVerifyTokenHash(tokenHash: string) {
+  const db = await getDb();
+  if (!db) return undefined;
+  const result = await db
+    .select()
+    .from(users)
+    .where(eq(users.emailVerifyTokenHash, tokenHash))
+    .limit(1);
+  return result.length > 0 ? result[0] : undefined;
+}
+
+export async function markEmailVerified(userId: number): Promise<void> {
+  const db = await getDb();
+  if (!db) return;
+  await db
+    .update(users)
+    .set({ emailVerified: true, emailVerifyTokenHash: null, emailVerifyExpires: null })
+    .where(eq(users.id, userId));
+}
+
+export async function setPasswordResetToken(
+  userId: number,
+  tokenHash: string,
+  expires: Date
+): Promise<void> {
+  const db = await getDb();
+  if (!db) return;
+  await db
+    .update(users)
+    .set({ resetPasswordTokenHash: tokenHash, resetPasswordExpires: expires })
+    .where(eq(users.id, userId));
+}
+
+export async function getUserByResetTokenHash(tokenHash: string) {
+  const db = await getDb();
+  if (!db) return undefined;
+  const result = await db
+    .select()
+    .from(users)
+    .where(eq(users.resetPasswordTokenHash, tokenHash))
+    .limit(1);
+  return result.length > 0 ? result[0] : undefined;
+}
+
+export async function resetPasswordWithHash(
+  userId: number,
+  passwordHash: string
+): Promise<void> {
+  const db = await getDb();
+  if (!db) return;
+  await db
+    .update(users)
+    .set({ passwordHash, resetPasswordTokenHash: null, resetPasswordExpires: null })
+    .where(eq(users.id, userId));
+}
+
 export async function getUserById(id: number) {
   const db = await getDb();
   if (!db) return undefined;

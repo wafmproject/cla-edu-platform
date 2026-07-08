@@ -45,7 +45,7 @@ export default function MobileOptimized() {
   const handleRequestNotification = async (type: "streak" | "challenge" | "achievement") => {
     try {
       await notifyMutation.mutateAsync({
-        title: "LearnCode Update",
+        title: "Codelearnify Update",
         message: `You have a new ${type}!`,
         type,
       });

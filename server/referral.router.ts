@@ -10,7 +10,7 @@ export const referralRouter = router({
     return {
       success: true,
       referralCode,
-      referralLink: `https://learncode.com/join?ref=${referralCode}`,
+      referralLink: `https://codelearnify.com/join?ref=${referralCode}`,
       createdAt: new Date().toISOString(),
     };
   }),
@@ -25,7 +25,7 @@ export const referralRouter = router({
       activeReferrals: 8,
       totalBonusXP: 2400,
       totalBonusCourses: 2,
-      referralLink: "https://learncode.com/join?ref=REF_ABC12345",
+      referralLink: "https://codelearnify.com/join?ref=REF_ABC12345",
       conversionRate: 0.67,
       pendingRewards: {
         xp: 500,
@@ -208,7 +208,7 @@ export const referralRouter = router({
         success: true,
         platform: input.platform,
         shared: true,
-        shareUrl: `https://learncode.com/join?ref=REF_ABC12345`,
+        shareUrl: `https://codelearnify.com/join?ref=REF_ABC12345`,
         timestamp: new Date().toISOString(),
       };
     }),

@@ -26,8 +26,8 @@ export const emailServiceRouter = router({
         nextMilestone: input.nextMilestone,
         daysUntilMilestone: input.daysUntilMilestone,
         streakBonus: 50,
-        actionUrl: "https://learncode.com/dashboard",
-        preferencesUrl: "https://learncode.com/notification-preferences",
+        actionUrl: "https://codelearnify.com/dashboard",
+        preferencesUrl: "https://codelearnify.com/notification-preferences",
       };
 
       const rendered = renderEmailTemplate("streak_reminder", emailData);
@@ -67,8 +67,8 @@ export const emailServiceRouter = router({
         totalBonusXP: input.totalBonusXP,
         nextTier: input.nextTier,
         referralsUntilNextTier: input.referralsUntilNextTier,
-        referralUrl: "https://learncode.com/referral",
-        preferencesUrl: "https://learncode.com/notification-preferences",
+        referralUrl: "https://codelearnify.com/referral",
+        preferencesUrl: "https://codelearnify.com/notification-preferences",
       };
 
       const rendered = renderEmailTemplate("referral_bonus", emailData);
@@ -104,8 +104,8 @@ export const emailServiceRouter = router({
         xpReward: input.xpReward,
         badgeName: input.badgeName,
         specialReward: null,
-        profileUrl: "https://learncode.com/profile",
-        preferencesUrl: "https://learncode.com/notification-preferences",
+        profileUrl: "https://codelearnify.com/profile",
+        preferencesUrl: "https://codelearnify.com/notification-preferences",
       };
 
       const rendered = renderEmailTemplate("achievement_unlocked", emailData);
@@ -144,8 +144,8 @@ export const emailServiceRouter = router({
         eventDescription: input.eventDescription,
         participantCount: input.participantCount,
         highlights: input.highlights,
-        registerUrl: "https://learncode.com/events",
-        preferencesUrl: "https://learncode.com/notification-preferences",
+        registerUrl: "https://codelearnify.com/events",
+        preferencesUrl: "https://codelearnify.com/notification-preferences",
       };
 
       const rendered = renderEmailTemplate("event_invitation", emailData);
@@ -180,9 +180,9 @@ export const emailServiceRouter = router({
         lessonsCompleted: input.lessonsCompleted,
         xpEarned: input.xpEarned,
         skillsLearned: input.skillsLearned,
-        certificateUrl: "https://learncode.com/certificates",
-        shareUrl: "https://learncode.com/share-certificate",
-        preferencesUrl: "https://learncode.com/notification-preferences",
+        certificateUrl: "https://codelearnify.com/certificates",
+        shareUrl: "https://codelearnify.com/share-certificate",
+        preferencesUrl: "https://codelearnify.com/notification-preferences",
       };
 
       const rendered = renderEmailTemplate("certificate_earned", emailData);

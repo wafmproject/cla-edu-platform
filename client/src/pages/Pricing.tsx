@@ -193,7 +193,7 @@ export default function Pricing() {
         {/* CTA Section */}
         <div className="mt-12 bg-gradient-to-r from-blue-600 to-blue-700 rounded-lg p-8 text-center text-white">
           <h2 className="text-2xl font-bold mb-2">Ready to level up your coding skills?</h2>
-          <p className="mb-6 opacity-90">Join thousands of learners mastering programming with LearnCode</p>
+          <p className="mb-6 opacity-90">Join thousands of learners mastering programming with Codelearnify</p>
           <Button
             size="lg"
             className="bg-white text-blue-600 hover:bg-slate-100"

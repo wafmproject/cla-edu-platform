@@ -31,7 +31,7 @@ export function UserProfileBadges({
   const handleShare = () => {
     const badgeText = displayedBadges.map((b) => `${b.icon} ${b.name}`).join(", ");
     navigator.clipboard.writeText(
-      `Check out my badges on LearnCode: ${badgeText} 🎓`
+      `Check out my badges on Codelearnify: ${badgeText} 🎓`
     );
     toast.success("Badges copied to clipboard!");
   };

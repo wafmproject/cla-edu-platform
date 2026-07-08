@@ -44,11 +44,52 @@ To enable file uploads: `S3_BUCKET`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY` 
 
 ## Not yet done (follow-up work)
 
-- **Frontend auth UI**: the client's login/signup pages likely still reference
-  the old Manus OAuth redirect flow — they need to point at the new
-  `/api/auth/register` and `/api/auth/login` endpoints instead. Not yet audited/fixed.
-- **Email verification flow**: `emailVerified` column exists but no verification
-  email/route has been built yet.
-- **Password reset flow**: not yet built.
-- **End-to-end test against a real MySQL + S3 + Anthropic key** hasn't been run
-  (sandbox has no persistent DB or credentials) — recommended before going live.
+- **Frontend UI polish for email verification state**: there's no "please verify your email" banner shown yet for logged-in-but-unverified users (the `resendVerificationEmail` tRPC mutation exists and works — just isn't surfaced in the UI yet).
+- **CI** (GitHub Actions) to run `npm run check` + `npm test` on every push — not set up yet.
+
+## Update: password reset, email verification, and rate limiting (complete)
+
+Since the initial migration above, the following were added and fully tested:
+
+- **Email verification**: `sendVerificationEmail()` fires automatically on
+  registration. New endpoints: `POST /api/auth/verify-email` (REST) and
+  `auth.verifyEmail` (tRPC), plus `auth.resendVerificationEmail` for logged-in
+  users. New page: `/verify-email?token=...`.
+- **Password reset**: `POST /api/auth/request-password-reset` +
+  `POST /api/auth/reset-password` (REST), and `auth.requestPasswordReset` +
+  `auth.resetPassword` (tRPC). New pages: `/forgot-password` and
+  `/reset-password?token=...`. Reset requests never reveal whether an email
+  is registered (always returns success).
+- Both flows use single-use, SHA-256-hashed, 1-hour-expiry tokens (see
+  `server/_core/email-auth.ts`). When SMTP isn't configured (e.g. local dev),
+  the email content and link are logged to the console instead of failing
+  silently, so the flow stays testable without real credentials.
+- **Rate limiting** added to `register`, `login`, `requestPasswordReset`, and
+  `resetPassword` — both the REST routes (`express-rate-limit`) and the tRPC
+  mutations (a lightweight in-memory sliding-window limiter in
+  `server/_core/trpc.ts`, keyed by IP, 20 requests / 15 minutes). Fine for a
+  single instance; move to a shared store (Redis) if you scale horizontally.
+- **Rebranding**: all "LearnCode" / "learncode.com" references replaced with
+  "Codelearnify" / "codelearnify.com" (UI text, email templates, share links,
+  PWA manifest, page `<title>`). Also removed a leftover `{{project_title}}`
+  template placeholder and a broken Manus analytics `<script>` tag from
+  `client/index.html` that pointed at a Manus-only endpoint.
+- **Deployment artifacts added**: `Dockerfile`, `.dockerignore`,
+  `docker-compose.yml`, and a rewritten `DEPLOYMENT.md` with concrete Railway
+  and VPS+Docker paths, plus exact Cloudflare DNS/SSL steps for
+  `codelearnify.com`.
+
+### Verified (this update)
+
+- `npx tsc --noEmit` — clean.
+- `npx vitest run` — 441/441 pass against a real MySQL database.
+- `npm run build` then `node dist/index.js` — production build boots and
+  serves correctly (verified homepage title, `/api/auth/*` all work).
+- Manually tested end-to-end against a real MySQL database: register → email
+  verification (valid token, reused token rejected, invalid token rejected) →
+  password reset request → reset with real extracted token → login fails
+  with old password → login succeeds with new password → reused reset token
+  rejected → reset request for a non-existent email still returns success
+  (no enumeration leak).
+- Rate limiter confirmed: 21st login attempt within 15 minutes returns
+  `429 Too Many Requests`.

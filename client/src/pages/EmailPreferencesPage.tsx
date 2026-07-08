@@ -170,7 +170,7 @@ export default function EmailPreferencesPage() {
               <div className="flex items-center justify-between">
                 <div>
                   <p className="text-yellow-100 font-semibold">You're currently unsubscribed</p>
-                  <p className="text-yellow-200 text-sm">You won't receive any emails from LearnCode</p>
+                  <p className="text-yellow-200 text-sm">You won't receive any emails from Codelearnify</p>
                 </div>
                 <Button onClick={handleResubscribe} className="bg-yellow-600 hover:bg-yellow-700">
                   Resubscribe

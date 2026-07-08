@@ -27,7 +27,7 @@ const mockBadges: Badge[] = [
     id: "badge_bronze",
     name: "Bronze Referrer",
     tier: "Bronze",
-    description: "Refer 5 friends to LearnCode",
+    description: "Refer 5 friends to Codelearnify",
     icon: "🥉",
     color: "#CD7F32",
     unlockedAt: "2026-05-15T10:30:00Z",
@@ -39,7 +39,7 @@ const mockBadges: Badge[] = [
     id: "badge_silver",
     name: "Silver Referrer",
     tier: "Silver",
-    description: "Refer 10 friends to LearnCode",
+    description: "Refer 10 friends to Codelearnify",
     icon: "🥈",
     color: "#C0C0C0",
     unlockedAt: "2026-05-28T14:45:00Z",
@@ -51,7 +51,7 @@ const mockBadges: Badge[] = [
     id: "badge_gold",
     name: "Gold Referrer",
     tier: "Gold",
-    description: "Refer 20 friends to LearnCode",
+    description: "Refer 20 friends to Codelearnify",
     icon: "🥇",
     color: "#FFD700",
     unlockedAt: null,
@@ -63,7 +63,7 @@ const mockBadges: Badge[] = [
     id: "badge_platinum",
     name: "Platinum Referrer",
     tier: "Platinum",
-    description: "Refer 50 friends to LearnCode",
+    description: "Refer 50 friends to Codelearnify",
     icon: "💎",
     color: "#E5E4E2",
     unlockedAt: null,
@@ -75,7 +75,7 @@ const mockBadges: Badge[] = [
     id: "badge_diamond",
     name: "Diamond Referrer",
     tier: "Diamond",
-    description: "Refer 100 friends to LearnCode",
+    description: "Refer 100 friends to Codelearnify",
     icon: "💠",
     color: "#B9F2FF",
     unlockedAt: null,
@@ -95,12 +95,12 @@ export default function BadgesPage() {
   const handleShareBadge = (badge: Badge, platform: 'twitter' | 'linkedin' | 'facebook' | 'copy') => {
     const baseUrl = window.location.origin;
     const badgeUrl = `${baseUrl}/badges/${badge.id}`;
-    const shareText = `I just unlocked the ${badge.name} badge on LearnCode! 🎉 Join me and start learning today!`;
+    const shareText = `I just unlocked the ${badge.name} badge on Codelearnify! 🎉 Join me and start learning today!`;
 
     switch (platform) {
       case 'twitter':
         window.open(
-          `https://twitter.com/intent/tweet?text=${encodeURIComponent(shareText)}&url=${encodeURIComponent(badgeUrl)}&hashtags=LearnCode,Learning,Badges`,
+          `https://twitter.com/intent/tweet?text=${encodeURIComponent(shareText)}&url=${encodeURIComponent(badgeUrl)}&hashtags=Codelearnify,Learning,Badges`,
           '_blank',
           'width=600,height=400'
         );
@@ -428,7 +428,7 @@ export default function BadgesPage() {
                   <ul className="space-y-2 text-sm text-gray-400">
                     <li className="flex items-start gap-2">
                       <span className="text-yellow-500 mt-1">•</span>
-                      <span>Refer {selectedBadge.requirement} friends to LearnCode</span>
+                      <span>Refer {selectedBadge.requirement} friends to Codelearnify</span>
                     </li>
                     <li className="flex items-start gap-2">
                       <span className="text-yellow-500 mt-1">•</span>

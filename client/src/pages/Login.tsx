@@ -68,6 +68,11 @@ export default function Login() {
               {loginMutation.isPending ? "Logging in..." : "Log in"}
             </Button>
           </form>
+          <p className="text-sm text-muted-foreground mt-3 text-center">
+            <Link href="/forgot-password" className="text-primary underline">
+              Forgot your password?
+            </Link>
+          </p>
           <p className="text-sm text-muted-foreground mt-4 text-center">
             Don't have an account?{" "}
             <Link href="/signup" className="text-primary underline">

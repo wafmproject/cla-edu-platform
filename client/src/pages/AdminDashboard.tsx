@@ -301,13 +301,13 @@ export default function AdminDashboard() {
               <label className="block text-sm font-medium text-gray-700 mb-2">
                 Platform Name
               </label>
-              <Input defaultValue="LearnCode" />
+              <Input defaultValue="Codelearnify" />
             </div>
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-2">
                 Support Email
               </label>
-              <Input defaultValue="support@learncode.com" type="email" />
+              <Input defaultValue="support@codelearnify.com" type="email" />
             </div>
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-2">

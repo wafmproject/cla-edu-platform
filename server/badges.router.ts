@@ -193,8 +193,8 @@ export const badgesRouter = router({
         success: true,
         badgeId: input.badgeId,
         platform: input.platform,
-        shareUrl: `https://learncode.com/badge/${input.badgeId}`,
-        message: "I just unlocked the Gold Referrer badge on LearnCode! 🥇",
+        shareUrl: `https://codelearnify.com/badge/${input.badgeId}`,
+        message: "I just unlocked the Gold Referrer badge on Codelearnify! 🥇",
         timestamp: new Date().toISOString(),
       };
     }),

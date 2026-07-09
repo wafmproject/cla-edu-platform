@@ -35,6 +35,7 @@ Provide:
 Format as JSON with keys: completions, optimizations, bestPractices, potentialIssues`;
 
         const response = await invokeLLM({
+          tier: "cloud", // structured JSON output: needs reliable parsing
           messages: [
             {
               role: "system",
@@ -167,6 +168,7 @@ ${input.context ? `Context/Requirements: ${input.context}` : ""}
 Provide clean, well-commented code that follows best practices for ${input.language}.`;
 
         const response = await invokeLLM({
+          tier: "cloud", // code generation: needs reliable correctness
           messages: [
             {
               role: "system",
@@ -278,6 +280,7 @@ ${input.code}
 Provide the refactored code with explanations of changes made.`;
 
         const response = await invokeLLM({
+          tier: "cloud", // code generation/refactor: needs reliable correctness
           messages: [
             {
               role: "system",

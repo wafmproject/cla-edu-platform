@@ -197,6 +197,7 @@ class ErrorCheckerAgent {
   private async generateFix(error: string): Promise<string> {
     try {
       const response = await invokeLLM({
+        tier: "cloud", // infrequent, correctness-critical (deployment fixes)
         messages: [
           {
             role: "system",

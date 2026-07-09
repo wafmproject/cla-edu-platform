@@ -47,6 +47,81 @@ To enable file uploads: `S3_BUCKET`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY` 
 - **Frontend UI polish for email verification state**: there's no "please verify your email" banner shown yet for logged-in-but-unverified users (the `resendVerificationEmail` tRPC mutation exists and works — just isn't surfaced in the UI yet).
 - **CI** (GitHub Actions) to run `npm run check` + `npm test` on every push — not set up yet.
 
+## Update: two-tier AI (self-hosted Llama + Claude) and learning personalization
+
+To keep Anthropic API spend down on high-volume conversational calls, AI
+requests now route through two tiers (`server/_core/llm.ts`):
+
+- **`local`** — a self-hosted Llama model via [Ollama](https://ollama.com),
+  used by default for tutor hints, chat, code explanations, and pattern
+  detection (frequent, non-critical-correctness calls).
+- **`cloud`** — the Anthropic API directly, used for code generation,
+  structured JSON output, and infrequent/correctness-critical calls
+  (`getSuggestions`, `generateCode`, `refactorCode`, error-checker fixes).
+- **`auto`** (default when no tier is specified) — tries local first, falls
+  back to Claude automatically on any error, timeout, or empty response. If
+  `LOCAL_LLM_ENABLED=false` or unset entirely, `auto` goes straight to Claude.
+
+`invokeLLM()`'s call signature is unchanged (just an optional `tier` field),
+so this required no changes at most of the ~11 call sites.
+
+### Setting up Ollama on your VPS (recommended: the same $10/mo box running the app, or a separate one)
+
+```bash
+curl -fsSL https://ollama.com/install.sh | sh
+ollama pull llama3.1:8b     # ~4.7GB download, needs ~8GB RAM to run comfortably
+ollama serve                 # or run as a systemd service (the installer sets this up)
+```
+
+Then set `OLLAMA_BASE_URL=http://<that-server's-address>:11434` in your `.env`
+(use `http://localhost:11434` if Ollama runs on the same box as the app).
+Verify it's reachable: `curl http://localhost:11434/api/tags`.
+
+If you skip this entirely, everything still works — `auto` tier just goes
+straight to Claude, so nothing breaks. But you'll want it set up before going
+live to actually see the cost savings.
+
+### Learning-based personalization
+
+New: `server/learner-profile.ts` builds a compact summary of a student's
+actual progress (active courses + %, recent exercise accuracy, weak topics,
+streak, recently completed lessons) from the existing progress-tracking
+tables (`userProgress`, `lessonCompletion`, `exerciseSubmissions`, `streaks`).
+This gets injected into the AI tutor's system prompt (`getHint` and `chat` in
+`ai-tutor.router.ts`) so hints and conversation are personalized to what the
+student has actually done — without re-sending their full history as tokens
+on every call.
+
+Also replaced the two dead-stub endpoints in `enhancements-advanced.router.ts`
+with real implementations:
+- `predictLearningOutcome` — a cheap heuristic (progress % + recent accuracy
+  + streak consistency) run without an LLM call, since it's called on every
+  dashboard load.
+- `detectLearningPatterns` — one LLM call (local tier by default) that turns
+  the learner profile into patterns/anomalies/insights, with a safe
+  profile-only fallback if the LLM call fails.
+
+### Verified (this update)
+
+- `npx tsc --noEmit` — clean.
+- `npx vitest run` — still 441/441 against a real MySQL database.
+- Directly tested the tiering fallback chain with neither Ollama nor an
+  Anthropic key configured: `auto` tries local → fails cleanly → falls back
+  to cloud → fails with a clear "ANTHROPIC_API_KEY not configured" error
+  (never crashes). Confirmed `local` and `cloud` tiers fail with distinct,
+  clear errors when called explicitly.
+- Seeded realistic progress data (course at 40%, 4 exercise submissions with
+  a 25% pass rate, a 5-day streak) and confirmed `getLearnerProfile()`
+  correctly computes accuracy, flags "python" as a weak topic, and formats a
+  sensible prompt block.
+- **Not tested**: an actual live Ollama server with real model weights — this
+  sandbox has no GPU and no network access to ollama.com to pull a model. The
+  fallback-safety logic above is what's verified; the live local-inference
+  path itself should be smoke-tested once Ollama is running on your VPS
+  (`curl http://localhost:11434/api/tags` to confirm it's up, then try a
+  tutor chat message and check server logs for `backend: "local"` vs
+  falling back to cloud).
+
 ## Update: password reset, email verification, and rate limiting (complete)
 
 Since the initial migration above, the following were added and fully tested:

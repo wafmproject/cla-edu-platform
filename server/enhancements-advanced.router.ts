@@ -1,6 +1,7 @@
 import { publicProcedure, protectedProcedure, router } from "./_core/trpc";
 import { z } from "zod";
 import { invokeLLM } from "./_core/llm";
+import { getLearnerProfile, formatLearnerProfileForPrompt } from "./learner-profile";
 
 /**
  * Phase 35: Spaced Repetition System
@@ -142,23 +143,86 @@ export const mlInsightsRouter = router({
       })
     )
     .query(async ({ input, ctx }) => {
-      // Predict learning outcome using ML
+      const profile = await getLearnerProfile(ctx.user.id);
+      const course = profile.activeCourses.find(() => true); // most recent active course
+      const progress = course?.progressPercentage ?? 0;
+
+      // Simple heuristic model: extrapolate from current progress + recent
+      // accuracy + streak consistency. This is intentionally cheap (no LLM
+      // call) since it runs on every dashboard load.
+      const accuracyFactor = (profile.recentAccuracy ?? 70) / 100;
+      const streakFactor = Math.min(profile.currentStreak / 14, 1); // caps out at a 2-week streak
+      const completionProbability = Math.min(
+        0.95,
+        Math.max(0.05, 0.3 + progress / 200 + accuracyFactor * 0.3 + streakFactor * 0.2)
+      );
+
+      const remainingPercent = Math.max(0, 100 - progress);
+      const estimatedDaysToComplete =
+        remainingPercent > 0 ? Math.ceil(remainingPercent / Math.max(1, 100 / (input.daysAhead * accuracyFactor || 1))) : 0;
+
+      const recommendations: string[] = [];
+      if (profile.weakTopics.length > 0) {
+        recommendations.push(`Review fundamentals in: ${profile.weakTopics.join(", ")}.`);
+      }
+      if (profile.currentStreak === 0) {
+        recommendations.push("Build a daily habit — even 10 minutes/day significantly raises completion odds.");
+      }
+      if (completionProbability < 0.5) {
+        recommendations.push("Consider shorter, more frequent sessions to build momentum.");
+      }
+
       return {
-        completionProbability: 0.85,
-        estimatedCompletionDate: new Date(),
-        recommendations: [],
+        completionProbability: Math.round(completionProbability * 100) / 100,
+        estimatedCompletionDate: new Date(Date.now() + estimatedDaysToComplete * 24 * 60 * 60 * 1000),
+        recommendations,
       };
     }),
 
   detectLearningPatterns: protectedProcedure
     .input(z.object({ userId: z.number() }))
-    .query(async ({ input }) => {
-      // Detect learning patterns and anomalies
-      return {
-        patterns: [],
-        anomalies: [],
-        insights: [],
-      };
+    .query(async ({ input, ctx }) => {
+      // Only allow a user to inspect their own patterns (or an admin).
+      const targetUserId = ctx.user.role === "admin" || ctx.user.role === "super_admin" ? input.userId : ctx.user.id;
+      const profile = await getLearnerProfile(targetUserId);
+      const profileBlock = formatLearnerProfileForPrompt(profile);
+
+      if (!profileBlock) {
+        return { patterns: [], anomalies: [], insights: ["Not enough activity yet to detect patterns."] };
+      }
+
+      try {
+        const response = await invokeLLM({
+          // Cheap, high-volume, advisory-only — good fit for the local tier.
+          messages: [
+            {
+              role: "system",
+              content:
+                "You are a learning-analytics assistant. Given a student's progress summary, identify up to 3 patterns, up to 2 anomalies (e.g. sudden accuracy drops, stalled progress), and up to 3 short actionable insights. Respond ONLY as JSON: {\"patterns\": string[], \"anomalies\": string[], \"insights\": string[]}. No prose, no markdown fences.",
+            },
+            { role: "user", content: profileBlock },
+          ],
+          maxTokens: 500,
+        });
+
+        const content = response.choices[0]?.message?.content;
+        const text = typeof content === "string" ? content : "{}";
+        const jsonMatch = text.match(/\{[\s\S]*\}/);
+        const parsed = jsonMatch ? JSON.parse(jsonMatch[0]) : {};
+
+        return {
+          patterns: Array.isArray(parsed.patterns) ? parsed.patterns : [],
+          anomalies: Array.isArray(parsed.anomalies) ? parsed.anomalies : [],
+          insights: Array.isArray(parsed.insights) ? parsed.insights : [],
+        };
+      } catch (error) {
+        console.warn("[detectLearningPatterns] LLM analysis failed, returning profile-only fallback:", error);
+        return {
+          patterns: [],
+          anomalies: profile.weakTopics.map(t => `Lower accuracy detected in ${t}`),
+          insights: ["AI analysis is temporarily unavailable — showing basic stats only."],
+        };
+      }
     }),
 });
 

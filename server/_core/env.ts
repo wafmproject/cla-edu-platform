@@ -9,6 +9,14 @@ export const ENV = {
   // Direct Anthropic API (replaces the former Manus "forge" LLM proxy)
   anthropicApiKey: process.env.ANTHROPIC_API_KEY ?? "",
   anthropicModel: process.env.ANTHROPIC_MODEL ?? "claude-sonnet-5",
+  // Self-hosted Llama via Ollama — used as the default/cheap tier for
+  // high-volume conversational AI (tutor hints, chat, explanations) to keep
+  // Anthropic API spend down. Falls back to Claude automatically if
+  // unreachable or disabled. See MIGRATION.md for setup on your VPS.
+  localLlmEnabled: process.env.LOCAL_LLM_ENABLED !== "false",
+  ollamaBaseUrl: process.env.OLLAMA_BASE_URL ?? "http://localhost:11434",
+  ollamaModel: process.env.OLLAMA_MODEL ?? "llama3.1:8b",
+  ollamaTimeoutMs: Number(process.env.OLLAMA_TIMEOUT_MS ?? 12000),
   // Direct S3 / S3-compatible storage (replaces the former manus-storage proxy)
   s3Bucket: process.env.S3_BUCKET ?? "",
   s3Region: process.env.S3_REGION ?? "auto",

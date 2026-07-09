@@ -1,6 +1,7 @@
 import { publicProcedure, protectedProcedure, router } from "./_core/trpc";
 import { z } from "zod";
 import { invokeLLM } from "./_core/llm";
+import { getLearnerProfile, formatLearnerProfileForPrompt } from "./learner-profile";
 
 export const aiTutorRouter = router({
   /**
@@ -17,13 +18,16 @@ export const aiTutorRouter = router({
         hintLevel: z.enum(["subtle", "moderate", "detailed"]).default("subtle"),
       })
     )
-    .mutation(async ({ input }) => {
+    .mutation(async ({ input, ctx }) => {
       try {
         const hintPrompts: Record<string, string> = {
           subtle: "Give a very brief, subtle hint that points the student in the right direction without revealing the solution.",
           moderate: "Provide a moderate hint that explains the concept and guides the student toward the solution.",
           detailed: "Provide a detailed step-by-step hint that breaks down the problem into manageable parts.",
         };
+
+        const profile = await getLearnerProfile(ctx.user.id);
+        const profileBlock = formatLearnerProfileForPrompt(profile);
 
         const prompt = `You are an expert programming tutor helping a student learn. Your goal is to guide them to understanding, not just give answers.
 
@@ -50,7 +54,8 @@ Provide a helpful hint:`;
             {
               role: "system",
               content:
-                "You are a patient, encouraging programming tutor. You never give away answers directly. Instead, you ask questions and provide hints that help students discover solutions themselves. You adapt your teaching style to the student's level.",
+                "You are a patient, encouraging programming tutor. You never give away answers directly. Instead, you ask questions and provide hints that help students discover solutions themselves. You adapt your teaching style to the student's level." +
+                (profileBlock ? `\n\n${profileBlock}` : ""),
             },
             {
               role: "user",
@@ -246,8 +251,11 @@ Suggest the next small, actionable learning step they should take. The step shou
         history: z.array(z.object({ role: z.string(), content: z.string() })).default([]),
       })
     )
-    .mutation(async ({ input }) => {
+    .mutation(async ({ input, ctx }) => {
       try {
+        const profile = await getLearnerProfile(ctx.user.id);
+        const profileBlock = formatLearnerProfileForPrompt(profile);
+
         const systemPrompt = `You are Koji, an expert AI tutor from Codelearnify. Your personality:
 - Patient, encouraging, and curious
 - You never just give answers - you guide students to discover them
@@ -258,6 +266,7 @@ Suggest the next small, actionable learning step they should take. The step shou
 ${input.topic ? `Current topic: ${input.topic}` : ""}
 ${input.userCode ? `Student's current code:\`\`\`\n${input.userCode}\n\`\`\`` : ""}
 ${input.lessonContent ? `Lesson context: ${input.lessonContent}` : ""}
+${profileBlock ? `\n${profileBlock}` : ""}
 
 Guidelines:
 - If the student is stuck, first acknowledge their effort

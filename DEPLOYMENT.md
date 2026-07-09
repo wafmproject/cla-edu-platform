@@ -78,6 +78,16 @@ Use this if you want full control (e.g. a Hetzner/DigitalOcean droplet) instead 
    - **Simplest**: Cloudflare DNS record → your VPS IP, proxied (orange cloud) — Cloudflare handles public-facing TLS for you. Set Cloudflare SSL/TLS mode to **Flexible** only if your origin serves plain HTTP on port 3000 (fine to start, but for real security run Caddy with automatic HTTPS on the origin and switch Cloudflare to **Full (strict)**).
    - **More robust**: install [Caddy](https://caddyserver.com/) on the VPS as a reverse proxy in front of the Docker container — it gets you free auto-renewing certs — then set Cloudflare to **Full (strict)**.
 7. Point DNS: Cloudflare → `codelearnify.com` → A record → your VPS's public IP.
+8. **(Optional but recommended) Set up self-hosted Llama** on this same VPS to cut Anthropic API costs on high-volume tutor chat/hints:
+   ```bash
+   curl -fsSL https://ollama.com/install.sh | sh
+   ollama pull llama3.1:8b
+   ```
+   Then set `OLLAMA_BASE_URL=http://localhost:11434` in `.env`. A ~$10/mo VPS
+   with 8GB RAM handles the 8B model fine for moderate traffic; if the app
+   and Ollama are on the same box, watch memory — bump to a bigger plan if
+   both are under load simultaneously. See `MIGRATION.md` for how the
+   local/cloud tiering and fallback works.
 
 ---
 

@@ -30,6 +30,9 @@ import { trialRouter } from "./trial.router";
 import { lessonsRouter } from "./lessons.router";
 import { exercisesRouter } from "./exercises.router";
 import { copilotRouter } from "./copilot.router";
+import { agentsRouter } from "./agents.router";
+import { adminRouter } from "./admin.router";
+import { ttsRouter } from "./tts.router";
 import { enhancementsAdvancedRouter } from "./enhancements-advanced.router";
 import { mentorRouter } from "./mentor.router";
 import { jobboardRouter } from "./jobboard.router";
@@ -175,6 +178,9 @@ export const appRouter = router({
    * AI Copilot (GitHub Copilot-like features)
    */
   copilot: copilotRouter,
+  agents: agentsRouter,
+  admin: adminRouter,
+  tts: ttsRouter,
 
   /**
    * Advanced Enhancements (Phases 35-43)

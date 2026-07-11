@@ -47,6 +47,69 @@ To enable file uploads: `S3_BUCKET`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY` 
 - **Frontend UI polish for email verification state**: there's no "please verify your email" banner shown yet for logged-in-but-unverified users (the `resendVerificationEmail` tRPC mutation exists and works — just isn't surfaced in the UI yet).
 - **CI** (GitHub Actions) to run `npm run check` + `npm test` on every push — not set up yet.
 
+## Update: expert AI agents, admin dashboard, and better TTS (merged from a parallel build)
+
+You pointed me at `wailmohammed/Website-Agent` (a local monitor+auto-fixer tool
+using Ollama) and `wailmohammed/cla-edu-platform-main1` (a separate, larger
+build with 48 routers vs. our ~30). Rather than merging all 48 blindly, I
+diffed the two and pulled in only what was genuinely new and real (several
+of the other repo's routers, like `personalization.router.ts`, turned out to
+be hardcoded stub data — same pattern as the fake `error-checker.agent.ts`
+this build originally had, so those were skipped in favor of what's already
+built here).
+
+**Merged in:**
+- **`agents.router.ts` + `server/agents-library/`** — 254 expert AI personas
+  (engineering, marketing, sales, design, finance, healthcare, game dev,
+  etc.) as markdown system prompts, chattable via `agents.chat`. Rewired to
+  use this project's own `invokeLLM` (local/cloud tiering) and
+  `learner-profile.ts` instead of introducing a second parallel LLM router.
+  Fixed a loader bug where nested subfolders (e.g.
+  `game-development/unity/*.md`) were silently skipped — now recurses
+  properly (verified: 254 agents load, including all 20 game-development
+  ones across its nested engine subfolders).
+- **`admin.router.ts`** — real admin dashboard queries (user/course/revenue
+  stats, user management), `super_admin`-gated. Adjusted one field reference
+  (`providerSubscriptionId` → `stripeSubscriptionId`) to match this schema,
+  since the other repo's payment-provider abstraction wasn't merged.
+- **Better TTS** (`tts.router.ts` + rewritten `server/_core/tts.ts`): the
+  other repo's version persists generated audio to storage instead of
+  re-paying Fish Audio on every playback, and correctly defaults to Fish
+  Audio's free-tier model (`s2.1-pro-free`) rather than the paid one I'd
+  used initially. Adapted their caching approach to this project's actual
+  storage layer: `storage.ts` gained a `deterministic` key option and a
+  `storageExists()` check, so `generateLessonAudio` now genuinely skips the
+  Fish Audio call on repeat playback instead of just claiming to.
+- **Docker fix**: `agents-library`'s markdown files are read from disk at
+  runtime, not bundled by esbuild — the Dockerfile only copied
+  `dist`/`drizzle` to the runtime image, which would've silently returned
+  zero agents in production. Added `COPY --from=build /app/server/agents-library`.
+  Verified by fully simulating the Docker runtime's file layout (only the
+  files the Dockerfile actually copies + linked node_modules) and confirming
+  all 254 agents load correctly through it.
+
+**Not merged yet — needs your call:** the other repo also has `paddle.router.ts`,
+`paypal.router.ts`, and `payment-config.router.ts` (multi-provider payment
+support beyond our current Stripe-only setup). Skipped for now since it's a
+business decision (do you want Paddle/PayPal in addition to Stripe?) as much
+as a technical merge, and needs real API credentials to be worth wiring in.
+
+### Verified (this update)
+
+- `npx tsc --noEmit` — clean.
+- `npx vitest run` — 441/441 against a real MySQL database.
+- `listAgents()` returns all 254 agents across 17 divisions, confirmed via a
+  direct script run.
+- Admin stats query (`getStats`-equivalent logic) tested directly against
+  real seeded data.
+- Full Docker-runtime file layout simulated (copying only what the Dockerfile
+  copies, plus real `node_modules`) and booted — confirmed `agents.list` over
+  the actual tRPC HTTP endpoint returns all 254 agents, not zero.
+- Fish Audio TTS itself: **not live-tested** — `api.fish.audio` isn't on this
+  sandbox's network allowlist, so I can't make a real call from here. The
+  request/response handling was written to match Fish Audio's documented API
+  exactly; worth a real test once deployed (or from your own machine).
+
 ## Update: two-tier AI (self-hosted Llama + Claude) and learning personalization
 
 To keep Anthropic API spend down on high-volume conversational calls, AI

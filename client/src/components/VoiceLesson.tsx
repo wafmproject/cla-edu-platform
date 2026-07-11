@@ -3,6 +3,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Volume2, VolumeX, Mic, MicOff, Play, Pause } from "lucide-react";
+import { trpc } from "@/lib/trpc";
 
 interface VoiceLessonProps {
   text: string;
@@ -17,7 +18,11 @@ export default function VoiceLesson({ text, title, autoPlay = false, onEnd }: Vo
   const [isListening, setIsListening] = useState(false);
   const [transcript, setTranscript] = useState("");
   const [rate, setRate] = useState(1);
+  const [isLoadingAudio, setIsLoadingAudio] = useState(false);
   const utteranceRef = useRef<SpeechSynthesisUtterance | null>(null);
+  const audioRef = useRef<HTMLAudioElement | null>(null);
+  const audioUrlRef = useRef<string | null>(null);
+  const ttsMutation = trpc.tts.generate.useMutation();
 
   useEffect(() => {
     if (autoPlay && "speechSynthesis" in window) {
@@ -30,7 +35,7 @@ export default function VoiceLesson({ text, title, autoPlay = false, onEnd }: Vo
     };
   }, [autoPlay]);
 
-  const speak = () => {
+  const speakWithBrowserFallback = () => {
     if (!("speechSynthesis" in window)) {
       alert("Text-to-speech is not supported in this browser");
       return;
@@ -63,7 +68,53 @@ export default function VoiceLesson({ text, title, autoPlay = false, onEnd }: Vo
     window.speechSynthesis.speak(utterance);
   };
 
+  const speak = async () => {
+    // Try Fish Audio (natural voice, via our own backend) first; fall back to
+    // the browser's built-in speechSynthesis if it's unavailable, unconfigured,
+    // or the request fails for any reason.
+    setIsLoadingAudio(true);
+    try {
+      const result = await ttsMutation.mutateAsync({ text, speed: rate });
+
+      const audio = audioRef.current ?? new Audio();
+      audioRef.current = audio;
+      audio.src = result.audioData; // data: URL, no object-URL bookkeeping needed
+      audio.playbackRate = 1; // speed is already applied server-side
+
+      audio.onplay = () => {
+        setIsSpeaking(true);
+        setIsPaused(false);
+      };
+      audio.onended = () => {
+        setIsSpeaking(false);
+        setIsPaused(false);
+        onEnd?.();
+      };
+      audio.onerror = () => {
+        setIsSpeaking(false);
+        setIsPaused(false);
+      };
+
+      await audio.play();
+    } catch (err) {
+      console.warn("[VoiceLesson] Fish Audio TTS unavailable, falling back to browser speech:", err);
+      speakWithBrowserFallback();
+    } finally {
+      setIsLoadingAudio(false);
+    }
+  };
+
   const pause = () => {
+    if (audioRef.current && !audioRef.current.paused) {
+      audioRef.current.pause();
+      setIsPaused(true);
+      return;
+    }
+    if (audioRef.current && audioRef.current.paused && isPaused) {
+      audioRef.current.play();
+      setIsPaused(false);
+      return;
+    }
     if ("speechSynthesis" in window) {
       if (isPaused) {
         window.speechSynthesis.resume();
@@ -76,12 +127,22 @@ export default function VoiceLesson({ text, title, autoPlay = false, onEnd }: Vo
   };
 
   const stop = () => {
+    if (audioRef.current) {
+      audioRef.current.pause();
+      audioRef.current.currentTime = 0;
+    }
     if ("speechSynthesis" in window) {
       window.speechSynthesis.cancel();
-      setIsSpeaking(false);
-      setIsPaused(false);
     }
+    setIsSpeaking(false);
+    setIsPaused(false);
   };
+
+  useEffect(() => {
+    return () => {
+      if (audioUrlRef.current) URL.revokeObjectURL(audioUrlRef.current);
+    };
+  }, []);
 
   const startListening = () => {
     if (!("webkitSpeechRecognition" in window) && !("SpeechRecognition" in window)) {
@@ -164,9 +225,12 @@ export default function VoiceLesson({ text, title, autoPlay = false, onEnd }: Vo
                 size="sm"
                 variant={isSpeaking ? "default" : "outline"}
                 onClick={isSpeaking ? stop : speak}
+                disabled={isLoadingAudio}
                 className="gap-2"
               >
-                {isSpeaking ? (
+                {isLoadingAudio ? (
+                  "Loading..."
+                ) : isSpeaking ? (
                   <>
                     <Pause className="w-4 h-4" />
                     {isPaused ? "Resume" : "Pause"}

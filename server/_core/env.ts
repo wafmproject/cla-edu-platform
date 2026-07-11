@@ -17,6 +17,11 @@ export const ENV = {
   ollamaBaseUrl: process.env.OLLAMA_BASE_URL ?? "http://localhost:11434",
   ollamaModel: process.env.OLLAMA_MODEL ?? "llama3.1:8b",
   ollamaTimeoutMs: Number(process.env.OLLAMA_TIMEOUT_MS ?? 12000),
+  // Fish Audio text-to-speech (natural voice narration for lessons).
+  // Get a key at fish.audio/app/api-keys. Leave unset to fall back to the
+  // browser's built-in speechSynthesis on the client.
+  fishAudioApiKey: process.env.FISH_AUDIO_API_KEY ?? "",
+  fishAudioModel: process.env.FISH_AUDIO_MODEL ?? "s2.1-pro-free",
   // Direct S3 / S3-compatible storage (replaces the former manus-storage proxy)
   s3Bucket: process.env.S3_BUCKET ?? "",
   s3Region: process.env.S3_REGION ?? "auto",

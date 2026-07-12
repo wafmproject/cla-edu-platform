@@ -39,6 +39,7 @@ import Signup from "@/pages/Signup";
 import ForgotPassword from "@/pages/ForgotPassword";
 import ResetPassword from "@/pages/ResetPassword";
 import VerifyEmail from "@/pages/VerifyEmail";
+import PaymentSettings from "@/pages/PaymentSettings";
 import { Route, Switch } from "wouter";
 import ErrorBoundary from "./components/ErrorBoundary";
 import { ThemeProvider } from "./contexts/ThemeContext";
@@ -82,6 +83,7 @@ function Router() {
       <Route path="/forgot-password" component={ForgotPassword} />
       <Route path="/reset-password" component={ResetPassword} />
       <Route path="/verify-email" component={VerifyEmail} />
+      <Route path="/admin/payments" component={PaymentSettings} />
       <Route path="/mentors" component={MentorMatching} />
       <Route path="/jobs" component={JobBoard} />
       <Route path="/payment" component={PaymentPage} />

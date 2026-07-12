@@ -6,6 +6,7 @@ import { createExpressMiddleware } from "@trpc/server/adapters/express";
 import { registerAuthRoutes } from "./auth-routes";
 import { registerStorageProxy } from "./storageProxy";
 import { initializeSMTP } from "../smtp-service";
+import { initializeErrorChecker } from "../error-checker.agent";
 import { appRouter } from "../routers";
 import { createContext } from "./context";
 import { serveStatic, setupVite } from "./vite";
@@ -33,6 +34,12 @@ async function startServer() {
   const app = express();
   const server = createServer(app);
   initializeSMTP();
+  // Only run the periodic health monitor once the DB/env are actually
+  // available — skip in a bare local dev shell with nothing configured, to
+  // avoid noisy console spam every 5 minutes.
+  if (process.env.DATABASE_URL) {
+    initializeErrorChecker();
+  }
   // Configure body parser with larger size limit for file uploads
   app.use(express.json({ limit: "50mb" }));
   app.use(express.urlencoded({ limit: "50mb", extended: true }));

@@ -177,4 +177,14 @@ export const adminRouter = router({
       await db.update(courses).set(set).where(eq(courses.id, input.courseId));
       return { success: true };
     }),
+
+  /**
+   * Real platform health status (database, API, auth config, payments,
+   * email) plus any LLM-suggested fixes for recent failures. Advisory only —
+   * nothing here is auto-applied to the system.
+   */
+  healthStatus: superAdminProcedure.query(async () => {
+    const { getErrorCheckerStatus } = await import("./error-checker.agent");
+    return getErrorCheckerStatus();
+  }),
 });

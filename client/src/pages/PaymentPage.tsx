@@ -39,7 +39,7 @@ export function PaymentPage() {
           coursePrice: 49.99,
           origin,
         });
-        window.open(result.checkoutUrl, "_blank");
+        if (result.checkoutUrl) window.open(result.checkoutUrl, "_blank");
       } else if (paymentType === "mentorship") {
         const result = await createMentorshipCheckout.mutateAsync({
           mentorId: 1,
@@ -47,13 +47,13 @@ export function PaymentPage() {
           hourlyRate: 50,
           origin,
         });
-        window.open(result.checkoutUrl, "_blank");
+        if (result.checkoutUrl) window.open(result.checkoutUrl, "_blank");
       } else {
         const result = await createSubscription.mutateAsync({
           plan: "pro",
           origin,
         });
-        window.open(result.checkoutUrl, "_blank");
+        if (result.checkoutUrl) window.open(result.checkoutUrl, "_blank");
       }
     } catch (error) {
       alert("Failed to create checkout session");
@@ -189,7 +189,7 @@ export function PaymentPage() {
                   </div>
                   <p className="text-sm text-gray-600 mb-2">{getSubscription.data.plan} Plan</p>
                   <p className="text-xs text-gray-600">
-                    Renews: {getSubscription.data.renewalDate.toLocaleDateString()}
+                    Renews: {getSubscription.data.renewalDate ? new Date(getSubscription.data.renewalDate).toLocaleDateString() : "N/A"}
                   </p>
                 </div>
               )}

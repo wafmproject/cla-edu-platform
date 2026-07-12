@@ -22,6 +22,17 @@ export const ENV = {
   // browser's built-in speechSynthesis on the client.
   fishAudioApiKey: process.env.FISH_AUDIO_API_KEY ?? "",
   fishAudioModel: process.env.FISH_AUDIO_MODEL ?? "s2.1-pro-free",
+  // Payment providers — a super_admin can enable/disable each independently
+  // via paymentProviderConfig (DB). These env vars hold the actual secrets;
+  // the DB only tracks on/off + default. A provider only actually works if
+  // BOTH enabled in the DB AND has real credentials here.
+  stripeSecretKey: process.env.STRIPE_SECRET_KEY ?? "",
+  stripeWebhookSecret: process.env.STRIPE_WEBHOOK_SECRET ?? "",
+  paypalClientId: process.env.PAYPAL_CLIENT_ID ?? "",
+  paypalClientSecret: process.env.PAYPAL_CLIENT_SECRET ?? "",
+  paypalMode: (process.env.PAYPAL_MODE ?? "sandbox") as "sandbox" | "live",
+  paddleApiKey: process.env.PADDLE_API_KEY ?? "",
+  paddleEnvironment: (process.env.PADDLE_ENVIRONMENT ?? "sandbox") as "sandbox" | "production",
   // Direct S3 / S3-compatible storage (replaces the former manus-storage proxy)
   s3Bucket: process.env.S3_BUCKET ?? "",
   s3Region: process.env.S3_REGION ?? "auto",

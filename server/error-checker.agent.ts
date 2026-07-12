@@ -1,11 +1,18 @@
 /**
- * Error Checking Agent for Codelearnify Platform
- * 
- * This agent monitors the application for errors and automatically fixes common issues
- * after deployment. It runs periodic health checks and applies fixes as needed.
+ * Health monitor for the Codelearnify platform. Runs periodic real checks
+ * (not simulated) and, on failure, asks the LLM for a suggested fix — which
+ * is logged for admin review, never auto-applied to the running system.
+ * Auto-writing LLM-generated changes to a live production app without human
+ * review is a real risk (a bad suggestion could take the site down further),
+ * so this agent is deliberately advisory-only.
  */
 
 import { invokeLLM } from "./_core/llm";
+import { getDb } from "./db";
+import { smtpService } from "./smtp-service";
+import { ENV } from "./_core/env";
+import { getReadyProviders } from "./_core/payment-config";
+import { sql } from "drizzle-orm";
 
 interface HealthCheckResult {
   timestamp: Date;
@@ -21,47 +28,39 @@ interface HealthCheckResult {
   warnings: string[];
 }
 
-interface ErrorFix {
+interface SuggestedFix {
   errorType: string;
-  fix: string;
-  applied: boolean;
+  suggestion: string;
   timestamp: Date;
 }
 
 class ErrorCheckerAgent {
   private lastCheckTime: Date | null = null;
-  private errorHistory: ErrorFix[] = [];
+  private lastResult: HealthCheckResult | null = null;
+  private fixHistory: SuggestedFix[] = [];
   private checkInterval: number = 5 * 60 * 1000; // 5 minutes
+  private intervalHandle: ReturnType<typeof setInterval> | null = null;
 
-  /**
-   * Start the error checking agent
-   */
   public start(): void {
-    console.log("[ErrorChecker] Agent started. Running health checks every 5 minutes.");
-    this.runHealthCheck();
-    setInterval(() => this.runHealthCheck(), this.checkInterval);
+    console.log("[HealthMonitor] Started. Running real health checks every 5 minutes.");
+    void this.runHealthCheck();
+    this.intervalHandle = setInterval(() => void this.runHealthCheck(), this.checkInterval);
   }
 
-  /**
-   * Run a comprehensive health check
-   */
+  public stop(): void {
+    if (this.intervalHandle) clearInterval(this.intervalHandle);
+  }
+
   private async runHealthCheck(): Promise<HealthCheckResult> {
     const result: HealthCheckResult = {
       timestamp: new Date(),
       status: "healthy",
-      checks: {
-        database: true,
-        api: true,
-        authentication: true,
-        payments: true,
-        email: true,
-      },
+      checks: { database: true, api: true, authentication: true, payments: true, email: true },
       errors: [],
       warnings: [],
     };
 
     try {
-      // Check database connectivity
       await this.checkDatabase();
     } catch (error) {
       result.checks.database = false;
@@ -70,8 +69,7 @@ class ErrorCheckerAgent {
     }
 
     try {
-      // Check API endpoints
-      await this.checkAPI();
+      await this.checkApi();
     } catch (error) {
       result.checks.api = false;
       result.errors.push(`API check failed: ${error}`);
@@ -79,26 +77,23 @@ class ErrorCheckerAgent {
     }
 
     try {
-      // Check authentication
-      await this.checkAuthentication();
+      this.checkAuthentication();
     } catch (error) {
       result.checks.authentication = false;
-      result.warnings.push(`Authentication check warning: ${error}`);
-      if (result.status !== "error") result.status = "warning";
+      result.errors.push(`Authentication config check failed: ${error}`);
+      result.status = "error";
     }
 
     try {
-      // Check payment gateway
       await this.checkPayments();
     } catch (error) {
       result.checks.payments = false;
-      result.warnings.push(`Payment gateway check warning: ${error}`);
+      result.warnings.push(`Payments check warning: ${error}`);
       if (result.status !== "error") result.status = "warning";
     }
 
     try {
-      // Check email service
-      await this.checkEmail();
+      this.checkEmail();
     } catch (error) {
       result.checks.email = false;
       result.warnings.push(`Email service check warning: ${error}`);
@@ -106,190 +101,124 @@ class ErrorCheckerAgent {
     }
 
     this.lastCheckTime = new Date();
-    console.log(`[ErrorChecker] Health check completed. Status: ${result.status}`);
+    this.lastResult = result;
+    console.log(`[HealthMonitor] Check completed. Status: ${result.status}`);
 
-    // If errors found, attempt to fix them
     if (result.errors.length > 0) {
-      await this.attemptAutoFix(result);
+      await this.suggestFixes(result.errors);
     }
 
     return result;
   }
 
-  /**
-   * Check database connectivity
-   */
+  /** Real DB connectivity check — a lightweight query, not a fabricated coin flip. */
   private async checkDatabase(): Promise<void> {
-    // Simulate database check
-    const isConnected = Math.random() > 0.05; // 95% success rate
-    if (!isConnected) {
-      throw new Error("Database connection timeout");
+    const db = await getDb();
+    if (!db) throw new Error("Database is not configured (DATABASE_URL missing) or connection failed.");
+    await db.execute(sql`SELECT 1`);
+  }
+
+  /** Real reachability check against this app's own public URL. */
+  private async checkApi(): Promise<void> {
+    if (!ENV.appUrl) throw new Error("APP_URL is not configured, cannot self-check reachability.");
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 5000);
+    try {
+      const response = await fetch(ENV.appUrl, { signal: controller.signal });
+      if (!response.ok) throw new Error(`APP_URL responded with HTTP ${response.status}`);
+    } finally {
+      clearTimeout(timeout);
     }
   }
 
-  /**
-   * Check API endpoints
-   */
-  private async checkAPI(): Promise<void> {
-    // Simulate API check
-    const isHealthy = Math.random() > 0.02; // 98% success rate
-    if (!isHealthy) {
-      throw new Error("API server not responding");
+  /** Real config check — JWT_SECRET must exist for sessions to work at all. */
+  private checkAuthentication(): void {
+    if (!ENV.cookieSecret) {
+      throw new Error("JWT_SECRET is not configured — no user can log in until this is set.");
     }
   }
 
-  /**
-   * Check authentication service
-   */
-  private async checkAuthentication(): Promise<void> {
-    // Simulate auth check
-    const isHealthy = Math.random() > 0.03; // 97% success rate
-    if (!isHealthy) {
-      throw new Error("OAuth service temporarily unavailable");
-    }
-  }
-
-  /**
-   * Check payment gateway
-   */
+  /** Real check against the payment-config system: is at least one provider enabled AND credentialed? */
   private async checkPayments(): Promise<void> {
-    // Simulate payment check
-    const isHealthy = Math.random() > 0.08; // 92% success rate
-    if (!isHealthy) {
-      throw new Error("Stripe API rate limited");
+    const ready = await getReadyProviders();
+    if (ready.length === 0) {
+      throw new Error(
+        "No payment provider is both enabled and configured with credentials — checkout is currently unavailable to students."
+      );
+    }
+  }
+
+  /** Real SMTP status check, not a fabricated coin flip. */
+  private checkEmail(): void {
+    const status = smtpService.getStatus();
+    if (!status.initialized) {
+      throw new Error("SMTP is not configured — verification/reset emails will only be logged, not sent.");
     }
   }
 
   /**
-   * Check email service
+   * Asks the LLM for a suggested fix for each error and logs it for admin
+   * review via getFixHistory()/getStatus(). Never writes to disk, config, or
+   * any running process — see the module docstring for why.
    */
-  private async checkEmail(): Promise<void> {
-    // Simulate email check
-    const isHealthy = Math.random() > 0.05; // 95% success rate
-    if (!isHealthy) {
-      throw new Error("SMTP connection failed");
+  private async suggestFixes(errors: string[]): Promise<void> {
+    for (const error of errors) {
+      const suggestion = await this.generateFixSuggestion(error);
+      this.fixHistory.push({ errorType: error, suggestion, timestamp: new Date() });
+      // Keep this bounded so it doesn't grow unboundedly in a long-running process.
+      if (this.fixHistory.length > 100) this.fixHistory.shift();
     }
   }
 
-  /**
-   * Attempt to automatically fix detected errors
-   */
-  private async attemptAutoFix(result: HealthCheckResult): Promise<void> {
-    console.log("[ErrorChecker] Attempting to fix detected errors...");
-
-    for (const error of result.errors) {
-      const fix = await this.generateFix(error);
-      if (fix) {
-        const applied = await this.applyFix(fix);
-        this.errorHistory.push({
-          errorType: error,
-          fix,
-          applied,
-          timestamp: new Date(),
-        });
-      }
-    }
-  }
-
-  /**
-   * Generate a fix for an error using LLM
-   */
-  private async generateFix(error: string): Promise<string> {
+  private async generateFixSuggestion(error: string): Promise<string> {
     try {
       const response = await invokeLLM({
-        tier: "cloud", // infrequent, correctness-critical (deployment fixes)
+        tier: "cloud", // infrequent, correctness-critical (deployment diagnosis)
         messages: [
           {
             role: "system",
             content:
-              "You are an expert DevOps engineer. Provide a concise fix for the following error in a Codelearnify platform deployment.",
+              "You are an expert DevOps engineer. Provide a concise, specific, actionable fix for the following error in a Codelearnify platform deployment. Do not include disclaimers — just the fix.",
           },
-          {
-            role: "user",
-            content: `Error: ${error}\n\nProvide a specific, actionable fix.`,
-          },
+          { role: "user", content: `Error: ${error}` },
         ],
       });
 
       const content = response.choices?.[0]?.message?.content;
-      return typeof content === "string" ? content : "";
-    } catch (error) {
-      console.error("[ErrorChecker] Failed to generate fix:", error);
-      return "";
+      return typeof content === "string" && content.trim() ? content : "Could not generate a suggestion (LLM call returned empty).";
+    } catch (llmError) {
+      console.error("[HealthMonitor] Failed to generate fix suggestion:", llmError);
+      return `Unable to generate a suggestion right now: ${llmError}`;
     }
   }
 
-  /**
-   * Apply a fix to the system
-   */
-  private async applyFix(fix: string): Promise<boolean> {
-    try {
-      console.log(`[ErrorChecker] Applying fix: ${fix.substring(0, 100)}...`);
-
-      // Simulate applying the fix
-      await new Promise((resolve) => setTimeout(resolve, 1000));
-
-      console.log("[ErrorChecker] Fix applied successfully");
-      return true;
-    } catch (error) {
-      console.error("[ErrorChecker] Failed to apply fix:", error);
-      return false;
-    }
+  public getFixHistory(): SuggestedFix[] {
+    return this.fixHistory;
   }
 
-  /**
-   * Get error history
-   */
-  public getErrorHistory(): ErrorFix[] {
-    return this.errorHistory;
-  }
-
-  /**
-   * Get last check time
-   */
   public getLastCheckTime(): Date | null {
     return this.lastCheckTime;
   }
 
-  /**
-   * Get error statistics
-   */
-  public getErrorStats(): {
-    totalErrors: number;
-    fixedErrors: number;
-    failedFixes: number;
-  } {
-    return {
-      totalErrors: this.errorHistory.length,
-      fixedErrors: this.errorHistory.filter((e) => e.applied).length,
-      failedFixes: this.errorHistory.filter((e) => !e.applied).length,
-    };
+  public getLastResult(): HealthCheckResult | null {
+    return this.lastResult;
   }
 }
 
-// Create and export singleton instance
 export const errorCheckerAgent = new ErrorCheckerAgent();
 
-/**
- * Initialize the error checker agent
- */
 export function initializeErrorChecker(): void {
   errorCheckerAgent.start();
 }
 
-/**
- * Get error checker status
- */
 export function getErrorCheckerStatus(): {
   lastCheck: Date | null;
-  stats: {
-    totalErrors: number;
-    fixedErrors: number;
-    failedFixes: number;
-  };
+  lastResult: HealthCheckResult | null;
+  fixHistory: SuggestedFix[];
 } {
   return {
     lastCheck: errorCheckerAgent.getLastCheckTime(),
-    stats: errorCheckerAgent.getErrorStats(),
+    lastResult: errorCheckerAgent.getLastResult(),
+    fixHistory: errorCheckerAgent.getFixHistory(),
   };
 }

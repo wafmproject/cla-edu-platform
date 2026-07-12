@@ -33,6 +33,9 @@ import { copilotRouter } from "./copilot.router";
 import { agentsRouter } from "./agents.router";
 import { adminRouter } from "./admin.router";
 import { ttsRouter } from "./tts.router";
+import { paypalRouter } from "./paypal.router";
+import { paddleRouter } from "./paddle.router";
+import { paymentConfigRouter } from "./payment-config.router";
 import { enhancementsAdvancedRouter } from "./enhancements-advanced.router";
 import { mentorRouter } from "./mentor.router";
 import { jobboardRouter } from "./jobboard.router";
@@ -181,6 +184,9 @@ export const appRouter = router({
   agents: agentsRouter,
   admin: adminRouter,
   tts: ttsRouter,
+  paypal: paypalRouter,
+  paddle: paddleRouter,
+  paymentConfig: paymentConfigRouter,
 
   /**
    * Advanced Enhancements (Phases 35-43)

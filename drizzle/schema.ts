@@ -405,6 +405,24 @@ export const tickets = mysqlTable("tickets", {
   closedAt: timestamp("closedAt"),
 });
 
+/**
+ * Payment provider config — lets a super_admin turn Stripe/PayPal/Paddle on
+ * or off independently (1, 2, or all 3 active at once) and pick a default.
+ * Actual API secrets always stay in environment variables, never here — this
+ * table only tracks the admin's on/off + default choice.
+ */
+export const paymentProviderConfig = mysqlTable("paymentProviderConfig", {
+  id: int("id").autoincrement().primaryKey(),
+  provider: mysqlEnum("provider", ["stripe", "paypal", "paddle"]).notNull().unique(),
+  enabled: boolean("enabled").default(false).notNull(),
+  isDefault: boolean("isDefault").default(false).notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+  updatedBy: int("updatedBy"), // userId of the admin who last changed this
+});
+
+export type PaymentProviderConfig = typeof paymentProviderConfig.$inferSelect;
+export type InsertPaymentProviderConfig = typeof paymentProviderConfig.$inferInsert;
+
 export const ticketsRelations = relations(tickets, ({ one }) => ({
   user: one(users, { fields: [tickets.userId], references: [users.id] }),
 }));

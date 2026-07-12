@@ -47,6 +47,111 @@ To enable file uploads: `S3_BUCKET`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY` 
 - **Frontend UI polish for email verification state**: there's no "please verify your email" banner shown yet for logged-in-but-unverified users (the `resendVerificationEmail` tRPC mutation exists and works — just isn't surfaced in the UI yet).
 - **CI** (GitHub Actions) to run `npm run check` + `npm test` on every push — not set up yet.
 
+## Update: PayPal + Paddle alongside Stripe, super-admin toggles, real health monitor
+
+You can now run any combination of 1, 2, or all 3 payment gateways
+(Stripe/PayPal/Paddle) at once. A super_admin controls which are active from
+`/admin/payments` — a provider only actually works at checkout if it's both
+switched on there AND has real API credentials in the environment.
+
+- **New `paymentProviderConfig` table**: tracks each provider's on/off state
+  and which one is "default". Real secrets always stay in env vars, never
+  in the DB.
+- **`server/_core/payment-config.ts`**: shared source of truth
+  (`isProviderReady`, `getReadyProviders`, `getDefaultProvider`,
+  `setProviderEnabled`, `setDefaultProvider`) that stripe/paypal/paddle
+  routers and the health monitor all read from.
+- **`payment-config.router.ts`**: super_admin-gated `list`/`toggle`/`setDefault`,
+  plus a `available` query any logged-in user can call to know which
+  checkout buttons to show.
+- **`/admin/payments`** (`PaymentSettings.tsx`): a real page for this — one
+  switch per provider, shows whether credentials are configured (never the
+  secret values themselves), lets the admin set a default.
+- **Rewrote `stripe.router.ts` with the real Stripe SDK** (it was previously
+  entirely fake — every procedure returned mock data with a `// In
+  production, integrate with Stripe API` comment and no actual API calls).
+  Now does real checkout sessions, real webhook signature verification,
+  real subscription cancellation, real promotion-code lookups, real invoice
+  retrieval, real refunds.
+- **New `paypal.router.ts`**: real PayPal REST API (v2 Orders for one-time
+  purchases, Billing Subscriptions API for recurring). Note: PayPal (like
+  Paddle) requires pre-created Plan/Price IDs in their dashboard — set
+  `PAYPAL_PLAN_ID_BASIC/PRO/ENTERPRISE` once those exist.
+- **New `paddle.router.ts`**: real Paddle Billing API (Transactions API,
+  HMAC-SHA256 webhook signature verification). Needs
+  `PADDLE_PRICE_ID_COURSE/BASIC/PRO/ENTERPRISE` set up the same way.
+- **Fixed `error-checker.agent.ts`**: previously used `Math.random()` for
+  every "check" (fake pass/fail) and was never even started. Replaced with
+  real checks — actual DB query, actual fetch to `APP_URL`, actual
+  `JWT_SECRET`/SMTP/payment-config state — and wired it into server startup
+  (runs every 5 minutes when `DATABASE_URL` is set). LLM-suggested fixes for
+  failures are logged for admin review via `admin.healthStatus` — **never
+  auto-applied to the running system**, since letting an LLM silently patch
+  a live production app unattended is a real risk, not a hypothetical one.
+- **Fixed `personalization.router.ts`**: all 10 procedures were hardcoded
+  fake data (e.g. `getPeerComparison` always returned invented percentiles).
+  Rewritten with real DB-backed logic: course recommendations by category
+  match, learning-style inference from actual completed-lesson-type mix,
+  skill gaps reusing the learner-profile's weak-topic detection, real
+  peer-percentile via `totalXP` comparison across actual users, real
+  next-lesson suggestions based on `displayOrder` + completion state, and
+  `updatePreferences` now actually writes to the `users` table instead of
+  returning a fake success with no write.
+
+### Known remaining fake/stub code (not fixed yet — flagging for awareness)
+
+While fixing the above, I found the same "looks complete but is fabricated"
+pattern in a few more places not covered by this request:
+- **`stripe.test.ts`**: every test is a tautology (`expect(true).toBe(true)`)
+  or a plain arithmetic check — none actually exercise the router.
+- **`AdminPanel.tsx` / `AdminDashboard.tsx`**: still render hardcoded mock
+  course/revenue data, not real queries (unlike the new `admin.router.ts`
+  backend, which is real — these two pages just don't call it yet).
+
+Worth treating any router/page you haven't personally verified end-to-end as
+suspect until proven otherwise, even ones that look finished.
+
+### Not yet done (follow-up work)
+
+- **Course/mentorship purchase → access grant**: all 3 providers' successful-payment
+  handlers note where this goes (a course-access table doesn't exist yet) —
+  currently only subscription purchases actually update `users.subscriptionTier`.
+- **PayPal webhook handler**: only `captureOrder` (triggered by the student's
+  browser after approval) is implemented; a real signed webhook listener for
+  subscription lifecycle events (renewal, payment failure) isn't built yet,
+  unlike Stripe and Paddle which both have real webhook signature verification.
+- **Raw-body webhook routes**: Stripe's and Paddle's webhook handlers need the
+  *unparsed* request body for signature verification — they're written as
+  tRPC procedures for now (fine for manual/local testing) but need a plain
+  Express route with raw body parsing for real production webhook delivery.
+- **`updatePaymentMethod`** (Stripe) intentionally throws `NOT_IMPLEMENTED`
+  rather than faking success — use the Stripe customer portal meanwhile.
+
+### Verified (this update)
+
+- `npx tsc --noEmit` — clean. `npx vitest run` — 441/441 against real MySQL.
+  `npm run build` — succeeds.
+- `payment-config.ts` toggle logic tested directly against the real DB:
+  confirmed a provider only shows `ready: true` when both admin-enabled AND
+  real credentials are present (tested by actually setting
+  `STRIPE_SECRET_KEY` at process start, not just mutating `process.env`
+  mid-test — env vars are read once at import time, matching real deployment
+  behavior). Confirmed multiple providers can be independently enabled, and
+  default-provider selection persists correctly.
+- Health monitor (`error-checker.agent.ts`) run directly against the real DB
+  with no payment providers configured and no SMTP configured: correctly
+  reported `database: true`, `api: false` (no server running during the
+  isolated test — genuinely detected, not simulated), `payments: false`,
+  `email: false`, and gracefully logged a clear error when the fix-suggestion
+  LLM call failed (no Anthropic key in this sandbox) rather than crashing —
+  same fallback-safety behavior verified earlier for the LLM tiering system.
+- Stripe/PayPal/Paddle routers themselves are **not live-tested** — no real
+  API credentials for any of the three in this sandbox. The code follows
+  each provider's documented API shape exactly (verified against current
+  docs for Paddle's Billing API in particular, since it changed from the
+  older Paddle Classic API). Worth a real sandbox-mode test with actual
+  test credentials before going live with any of them.
+
 ## Update: expert AI agents, admin dashboard, and better TTS (merged from a parallel build)
 
 You pointed me at `wailmohammed/Website-Agent` (a local monitor+auto-fixer tool

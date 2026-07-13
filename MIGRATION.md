@@ -47,6 +47,69 @@ To enable file uploads: `S3_BUCKET`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY` 
 - **Frontend UI polish for email verification state**: there's no "please verify your email" banner shown yet for logged-in-but-unverified users (the `resendVerificationEmail` tRPC mutation exists and works — just isn't surfaced in the UI yet).
 - **CI** (GitHub Actions) to run `npm run check` + `npm test` on every push — not set up yet.
 
+## Update: fixed the two flagged fake-data spots, found a third along the way
+
+- **`stripe.test.ts`**: was entirely tautological (`expect(true).toBe(true)`,
+  plain arithmetic checks with no router involved). Rewritten as real
+  integration tests using the same pattern as `auth.integration.test.ts`
+  (`appRouter.createCaller()` against the actual router, with the Stripe SDK
+  and `payment-config` mocked so no live API calls or DB are needed). These
+  tests actually caught two real issues while being written: a wrong regex
+  in one of my own test assertions, and a test that silently depended on
+  whether `DATABASE_URL` happened to be set in the ambient shell rather than
+  deterministically mocking `getDb()` — both fixed.
+- **`AdminPanel.tsx`**: rewritten to use real data throughout — courses from
+  `admin.listCourses`, stats from `admin.getStats`, support tickets from a
+  new `admin.listTickets`/`updateTicketStatus` (the real `tickets` table),
+  and monthly trends from a new `admin.getMonthlyTrends` (real signups,
+  lesson completions, and new premium subscriptions, grouped by month via
+  SQL). Added a real `admin.createCourse` mutation for the "Create Course"
+  dialog. Dropped the previous course fields that don't correspond to
+  anything in the schema at all (`price`, `rating`, `revenue`) rather than
+  inventing columns just to keep the UI's shape — see "Not yet done" below.
+- **`AdminDashboard.tsx`** (found while fixing the above — same fake pattern,
+  not explicitly flagged before but fixed anyway): previously had an
+  in-memory-only fake "admin" list seeded with your actual name and personal
+  email as placeholder data, a "Create Admin" flow that fabricated a whole
+  new account with no password, and a "System Settings" panel (platform
+  name, support email, max users, maintenance mode) with a "Save" button
+  wired to nothing. Rewritten to show real admins/super_admins via
+  `admin.listUsers`, a real "promote an existing user to admin" flow (finds
+  the account by exact email via `admin.updateUser` — doesn't fabricate a
+  new account), real role-change/removal via `admin.updateUser`/`deleteUser`,
+  and a real system-health card wired to `admin.healthStatus`. The System
+  Settings panel was removed rather than left as a fake save button — there's
+  no settings table in the DB (see "Not yet done" below).
+
+### Not yet done (follow-up work)
+
+- **Per-course/per-subscription revenue tracking**: there's no `price`
+  column on `courses` and no payment-per-course table — course prices are
+  set dynamically at Stripe/PayPal/Paddle checkout time (`coursePrice` input)
+  rather than stored. `AdminPanel.tsx`'s analytics tab shows real
+  signups/completions/subscriptions but no revenue figure as a result.
+- **Course content authoring**: `admin.createCourse` creates the course
+  shell (title/category/difficulty) but there's no UI/API yet for adding
+  lessons/exercises to it afterward.
+- **Platform settings table**: if you want a real "maintenance mode" /
+  platform-wide config system, that needs a small dedicated table — happy
+  to build it, just wasn't invented to paper over the removed fake panel.
+
+### Verified (this update)
+
+- `npx tsc --noEmit` — clean. `npx vitest run` — 437/437 (down from 441: the
+  old `stripe.test.ts` had more tautological tests than the 11 real ones
+  that replaced them — a smaller, honest number). `npm run build` succeeds.
+- New `stripe.test.ts`: 11/11 pass, actually exercising the real router —
+  confirmed real checkout sessions get the correct amount-in-cents and
+  metadata, the provider-disabled guard actually blocks the Stripe SDK call
+  before it happens, coupon lookups use real Stripe promotion codes (not a
+  hardcoded list), and `getSubscription`/`getPaymentHistory` degrade
+  gracefully rather than throwing when the DB is unavailable.
+- Directly verified the real ticket+user join query (seeded a real ticket
+  row, confirmed it joins correctly to the real user's name/email) that
+  `admin.listTickets` relies on.
+
 ## Update: PayPal + Paddle alongside Stripe, super-admin toggles, real health monitor
 
 You can now run any combination of 1, 2, or all 3 payment gateways

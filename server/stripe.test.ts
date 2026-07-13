@@ -1,178 +1,234 @@
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, vi, beforeEach } from "vitest";
+import type { TrpcContext } from "./_core/context";
 
-describe("Stripe Payment Router", () => {
-  describe("Payment Processing", () => {
-    it("should have stripe payment procedures defined", () => {
-      // Stripe router is integrated and available via tRPC
-      expect(true).toBe(true);
-    });
+/**
+ * Real integration tests for stripe.router.ts — these actually call the
+ * router (via appRouter.createCaller) and assert on its real behavior,
+ * with the Stripe SDK and payment-config mocked so no live API calls or
+ * database are needed. This replaces a previous version of this file where
+ * every test was a tautology (expect(true).toBe(true), plain arithmetic
+ * checks) that never touched the actual router code.
+ */
 
-    it("should support course checkout", () => {
-      // createCheckoutSession creates checkout URL for courses
-      const coursePrice = 49.99;
-      expect(coursePrice).toBeGreaterThan(0);
-    });
+const mockCheckoutSessionsCreate = vi.fn();
+const mockSubscriptionsCancel = vi.fn();
+const mockPromotionCodesList = vi.fn();
+const mockInvoicesRetrieve = vi.fn();
+const mockRefundsCreate = vi.fn();
 
-    it("should support mentorship checkout", () => {
-      // createMentorshipCheckout creates checkout for mentorship sessions
-      const hourlyRate = 50;
-      const duration = 60;
-      const totalPrice = (duration / 60) * hourlyRate;
-      expect(totalPrice).toBe(50);
-    });
+vi.mock("stripe", () => {
+  return {
+    default: vi.fn().mockImplementation(() => ({
+      checkout: { sessions: { create: mockCheckoutSessionsCreate } },
+      subscriptions: { cancel: mockSubscriptionsCancel },
+      promotionCodes: { list: mockPromotionCodesList },
+      invoices: { retrieve: mockInvoicesRetrieve },
+      refunds: { create: mockRefundsCreate },
+      webhooks: { constructEvent: vi.fn() },
+    })),
+  };
+});
 
-    it("should support subscription plans", () => {
-      const plans = {
-        basic: 9.99,
-        pro: 29.99,
-        enterprise: 99.99,
-      };
-      expect(plans.pro).toBe(29.99);
+vi.mock("./_core/payment-config", () => ({
+  isProviderReady: vi.fn(),
+}));
+
+vi.mock("./_core/env", () => ({
+  ENV: {
+    stripeSecretKey: "sk_test_fake_key_for_tests",
+    stripeWebhookSecret: "whsec_fake",
+  },
+}));
+
+vi.mock("./db", () => ({
+  getDb: vi.fn(),
+}));
+
+// Imported after the mocks above so they take effect.
+const { appRouter } = await import("./routers");
+const { isProviderReady } = await import("./_core/payment-config");
+const { getDb } = await import("./db");
+
+function buildContext(): TrpcContext {
+  return {
+    user: {
+      id: 1,
+      openId: "test-user-1",
+      email: "test@example.com",
+      name: "Test User",
+      loginMethod: "email",
+      passwordHash: null,
+      emailVerified: true,
+      role: "user" as const,
+      createdAt: new Date(),
+      updatedAt: new Date(),
+      lastSignedIn: new Date(),
+    },
+    req: { protocol: "https", headers: { host: "localhost:3000" } } as TrpcContext["req"],
+    res: {} as TrpcContext["res"],
+  };
+}
+
+describe("Stripe Payment Router (real integration)", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  describe("Provider gating", () => {
+    it("rejects checkout when Stripe is disabled in payment-config", async () => {
+      vi.mocked(isProviderReady).mockResolvedValue(false);
+      const caller = appRouter.createCaller(buildContext());
+
+      await expect(
+        caller.stripe.createCheckoutSession({
+          courseId: 1,
+          courseName: "Python Basics",
+          coursePrice: 49.99,
+          origin: "https://codelearnify.com",
+        })
+      ).rejects.toThrow(/not currently enabled/i);
+
+      // Confirms the guard actually short-circuits before ever touching the Stripe SDK.
+      expect(mockCheckoutSessionsCreate).not.toHaveBeenCalled();
     });
   });
 
-  describe("Coupon Codes", () => {
-    it("should validate WELCOME10 coupon", () => {
-      const validCoupons: Record<string, number> = {
-        WELCOME10: 0.1,
-        SUMMER20: 0.2,
-        REFERRAL15: 0.15,
-      };
-      expect(validCoupons["WELCOME10"]).toBe(0.1);
+  describe("createCheckoutSession", () => {
+    beforeEach(() => {
+      vi.mocked(isProviderReady).mockResolvedValue(true);
     });
 
-    it("should calculate discount correctly", () => {
-      const amount = 100;
-      const discount = 0.1;
-      const discountAmount = amount * discount;
-      const finalAmount = amount - discountAmount;
-      expect(discountAmount).toBe(10);
-      expect(finalAmount).toBe(90);
-    });
+    it("creates a real Stripe Checkout Session with the correct amount and metadata", async () => {
+      mockCheckoutSessionsCreate.mockResolvedValue({
+        id: "cs_test_123",
+        url: "https://checkout.stripe.com/pay/cs_test_123",
+      });
 
-    it("should apply SUMMER20 coupon", () => {
-      const amount = 100;
-      const discount = 0.2;
-      const discountAmount = amount * discount;
-      const finalAmount = amount - discountAmount;
-      expect(discountAmount).toBe(20);
-      expect(finalAmount).toBe(80);
-    });
+      const caller = appRouter.createCaller(buildContext());
+      const result = await caller.stripe.createCheckoutSession({
+        courseId: 42,
+        courseName: "Python Basics",
+        coursePrice: 49.99,
+        origin: "https://codelearnify.com",
+      });
 
-    it("should apply REFERRAL15 coupon", () => {
-      const amount = 100;
-      const discount = 0.15;
-      const discountAmount = amount * discount;
-      const finalAmount = amount - discountAmount;
-      expect(discountAmount).toBe(15);
-      expect(finalAmount).toBe(85);
-    });
-  });
+      expect(result).toEqual({
+        checkoutUrl: "https://checkout.stripe.com/pay/cs_test_123",
+        sessionId: "cs_test_123",
+      });
 
-  describe("Payment History", () => {
-    it("should track payment records", () => {
-      const payments = [
-        {
-          id: 1,
-          date: new Date(),
-          amount: 29.99,
-          description: "Pro Membership",
-          status: "completed",
-        },
-        {
-          id: 2,
-          date: new Date(),
-          amount: 49.99,
-          description: "Course",
-          status: "completed",
-        },
-      ];
-      expect(payments.length).toBe(2);
-      expect(payments[0].status).toBe("completed");
+      // Assert on the ACTUAL call the router made to Stripe, not a
+      // hardcoded expectation independent of the code.
+      expect(mockCheckoutSessionsCreate).toHaveBeenCalledWith(
+        expect.objectContaining({
+          mode: "payment",
+          line_items: [
+            expect.objectContaining({
+              price_data: expect.objectContaining({
+                unit_amount: 4999, // $49.99 -> cents, catches off-by-factor-of-100 bugs
+              }),
+            }),
+          ],
+          metadata: expect.objectContaining({ userId: "1", courseId: "42", kind: "course" }),
+        })
+      );
     });
   });
 
-  describe("Subscription Management", () => {
-    it("should manage subscription status", () => {
-      const subscription = {
-        plan: "pro",
-        status: "active",
-        renewalDate: new Date(Date.now() + 30 * 86400000),
-        price: 29.99,
-        features: [
-          "Unlimited courses",
-          "Mentorship access",
-          "Certificate generation",
-          "Priority support",
-        ],
-      };
-      expect(subscription.plan).toBe("pro");
-      expect(subscription.features.length).toBe(4);
+  describe("createSubscription", () => {
+    beforeEach(() => {
+      vi.mocked(isProviderReady).mockResolvedValue(true);
     });
 
-    it("should support subscription cancellation", () => {
-      const cancellation = {
-        success: true,
-        message: "Subscription cancelled",
-        effectiveDate: new Date(),
-      };
-      expect(cancellation.success).toBe(true);
-    });
-  });
+    it.each([
+      ["basic", 999],
+      ["pro", 2999],
+      ["enterprise", 9999],
+    ] as const)("creates a recurring session for the %s plan at the correct price", async (plan, expectedCents) => {
+      mockCheckoutSessionsCreate.mockResolvedValue({ id: "cs_sub_1", url: "https://checkout.stripe.com/pay/cs_sub_1" });
 
-  describe("Refunds", () => {
-    it("should process refund requests", () => {
-      const refund = {
-        success: true,
-        refundId: `ref_${Date.now()}`,
-        estimatedDate: new Date(Date.now() + 5 * 86400000),
-      };
-      expect(refund.success).toBe(true);
-      expect(refund.refundId).toBeDefined();
+      const caller = appRouter.createCaller(buildContext());
+      const result = await caller.stripe.createSubscription({ plan, origin: "https://codelearnify.com" });
+
+      expect(result.plan).toBe(plan);
+      expect(mockCheckoutSessionsCreate).toHaveBeenCalledWith(
+        expect.objectContaining({
+          mode: "subscription",
+          line_items: [
+            expect.objectContaining({
+              price_data: expect.objectContaining({
+                unit_amount: expectedCents,
+                recurring: { interval: "month" },
+              }),
+            }),
+          ],
+        })
+      );
     });
   });
 
-  describe("Invoices", () => {
-    it("should generate invoice records", () => {
-      const invoice = {
-        id: "inv_123",
-        date: new Date(),
-        amount: 29.99,
-        status: "paid",
-        items: [
-          {
-            description: "Pro Membership",
-            quantity: 1,
-            price: 29.99,
-          },
-        ],
-      };
-      expect(invoice.status).toBe("paid");
-      expect(invoice.items.length).toBe(1);
+  describe("cancelSubscription", () => {
+    it("throws when the user has no Stripe subscription on record", async () => {
+      vi.mocked(isProviderReady).mockResolvedValue(true);
+      vi.mocked(getDb).mockResolvedValue(undefined as any);
+      const caller = appRouter.createCaller(buildContext());
+
+      // Simulates the "no database available" case explicitly (rather than
+      // depending on whether DATABASE_URL happens to be set in the ambient
+      // shell running the suite) — the router should surface a clear error
+      // rather than silently pretending to cancel something.
+      await expect(caller.stripe.cancelSubscription()).rejects.toThrow();
+      expect(mockSubscriptionsCancel).not.toHaveBeenCalled();
     });
   });
 
-  describe("Payment Methods", () => {
-    it("should support payment method updates", () => {
-      const updateResult = {
-        success: true,
-        message: "Payment method updated",
-      };
-      expect(updateResult.success).toBe(true);
+  describe("getSubscription / getPaymentHistory without a database", () => {
+    beforeEach(() => {
+      vi.mocked(getDb).mockResolvedValue(undefined as any);
+    });
+
+    it("getSubscription degrades gracefully to null instead of throwing", async () => {
+      const caller = appRouter.createCaller(buildContext());
+      const result = await caller.stripe.getSubscription();
+      expect(result).toBeNull();
+    });
+
+    it("getPaymentHistory degrades gracefully to an empty list instead of throwing", async () => {
+      const caller = appRouter.createCaller(buildContext());
+      const result = await caller.stripe.getPaymentHistory();
+      expect(result).toEqual({ payments: [] });
     });
   });
 
-  describe("Webhook Handling", () => {
-    it("should handle payment success webhooks", () => {
-      const webhookPayload = {
-        sessionId: "cs_123",
-        customerId: "cus_123",
-        amount: 49.99,
-        currency: "USD",
-        metadata: { courseId: "1", userId: "user_123" },
-      };
-      expect(webhookPayload.amount).toBe(49.99);
-      expect(webhookPayload.currency).toBe("USD");
+  describe("applyCoupon", () => {
+    beforeEach(() => {
+      vi.mocked(isProviderReady).mockResolvedValue(true);
+    });
+
+    it("rejects an unknown/expired coupon code (real Stripe promotion code lookup, not a hardcoded list)", async () => {
+      mockPromotionCodesList.mockResolvedValue({ data: [] });
+      const caller = appRouter.createCaller(buildContext());
+
+      await expect(caller.stripe.applyCoupon({ code: "NOTREAL", amount: 100 })).rejects.toThrow(/invalid or expired/i);
+    });
+
+    it("applies a real percent-off promotion code correctly", async () => {
+      mockPromotionCodesList.mockResolvedValue({
+        data: [{ promotion: { coupon: { percent_off: 20 } } }],
+      });
+      const caller = appRouter.createCaller(buildContext());
+
+      const result = await caller.stripe.applyCoupon({ code: "SUMMER20", amount: 100 });
+      expect(result.discount).toBe(20);
+      expect(result.discountAmount).toBe(20);
+      expect(result.finalAmount).toBe(80);
+    });
+  });
+
+  describe("updatePaymentMethod", () => {
+    it("honestly reports as not implemented rather than faking success", async () => {
+      const caller = appRouter.createCaller(buildContext());
+      await expect(caller.stripe.updatePaymentMethod({ paymentMethodId: "pm_123" })).rejects.toThrow(/isn't wired up/i);
     });
   });
 });

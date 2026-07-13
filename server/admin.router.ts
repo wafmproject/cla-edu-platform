@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { router, protectedProcedure } from "./_core/trpc";
 import { getDb } from "./db";
-import { users, subscriptions, courses, userProgress } from "../drizzle/schema";
+import { users, subscriptions, courses, userProgress, tickets, lessonCompletion } from "../drizzle/schema";
 import { eq, desc, count, sql, like, or } from "drizzle-orm";
 import { TRPCError } from "@trpc/server";
 import bcrypt from "bcryptjs";
@@ -165,6 +165,41 @@ export const adminRouter = router({
     return await db.select().from(courses).orderBy(courses.displayOrder);
   }),
 
+  /**
+   * Creates a course shell (title/category/difficulty/language). Full
+   * content authoring (lessons/exercises within it) isn't built yet — this
+   * covers the metadata a super_admin needs to list a new course.
+   */
+  createCourse: superAdminProcedure
+    .input(
+      z.object({
+        title: z.string().min(1),
+        slug: z.string().min(1),
+        description: z.string().optional(),
+        category: z.enum([
+          "programming",
+          "web-development",
+          "data-science",
+          "mathematics",
+          "algorithms",
+          "databases",
+          "devops",
+          "ai-ml",
+          "other",
+        ]),
+        difficulty: z.enum(["beginner", "intermediate", "advanced"]),
+        language: z.string().optional(),
+        isPremium: z.boolean().default(false),
+      })
+    )
+    .mutation(async ({ input }) => {
+      const db = await getDb();
+      if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "DB unavailable" });
+
+      await db.insert(courses).values(input);
+      return { success: true };
+    }),
+
   /** Toggle course premium status */
   updateCourse: superAdminProcedure
     .input(z.object({ courseId: z.number(), isPremium: z.boolean().optional(), title: z.string().optional() }))
@@ -175,6 +210,93 @@ export const adminRouter = router({
       if (input.isPremium !== undefined) set.isPremium = input.isPremium;
       if (input.title !== undefined)     set.title = input.title;
       await db.update(courses).set(set).where(eq(courses.id, input.courseId));
+      return { success: true };
+    }),
+
+  /**
+   * Real month-by-month trend data for the last 6 months: new user
+   * signups, lessons completed, and new premium subscriptions started —
+   * actually queried, not invented numbers. (Per-course revenue isn't here
+   * because there's no price/payment-per-course tracking in the schema yet
+   * — see MIGRATION.md.)
+   */
+  getMonthlyTrends: superAdminProcedure.query(async () => {
+    const db = await getDb();
+    if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "DB unavailable" });
+
+    const [signups, completions, newSubscriptions] = await Promise.all([
+      db
+        .select({ month: sql<string>`DATE_FORMAT(createdAt, '%Y-%m')`, count: sql<number>`count(*)` })
+        .from(users)
+        .where(sql`createdAt >= DATE_SUB(CURDATE(), INTERVAL 6 MONTH)`)
+        .groupBy(sql`DATE_FORMAT(createdAt, '%Y-%m')`),
+      db
+        .select({ month: sql<string>`DATE_FORMAT(completedAt, '%Y-%m')`, count: sql<number>`count(*)` })
+        .from(lessonCompletion)
+        .where(sql`completed = 1 AND completedAt >= DATE_SUB(CURDATE(), INTERVAL 6 MONTH)`)
+        .groupBy(sql`DATE_FORMAT(completedAt, '%Y-%m')`),
+      db
+        .select({ month: sql<string>`DATE_FORMAT(startDate, '%Y-%m')`, count: sql<number>`count(*)` })
+        .from(subscriptions)
+        .where(sql`plan = 'premium' AND startDate >= DATE_SUB(CURDATE(), INTERVAL 6 MONTH)`)
+        .groupBy(sql`DATE_FORMAT(startDate, '%Y-%m')`),
+    ]);
+
+    // Merge the three real series into one per-month row for the chart.
+    const months = new Set([...signups, ...completions, ...newSubscriptions].map(r => r.month));
+    const byMonth = (rows: typeof signups) => new Map(rows.map(r => [r.month, Number(r.count)]));
+    const signupsByMonth = byMonth(signups);
+    const completionsByMonth = byMonth(completions);
+    const subsByMonth = byMonth(newSubscriptions);
+
+    return Array.from(months)
+      .sort()
+      .map(month => ({
+        month,
+        newUsers: signupsByMonth.get(month) ?? 0,
+        lessonsCompleted: completionsByMonth.get(month) ?? 0,
+        newPremiumSubscriptions: subsByMonth.get(month) ?? 0,
+      }));
+  }),
+
+  /** Real support tickets, not invented ones. */
+  listTickets: superAdminProcedure
+    .input(z.object({ status: z.enum(["open", "closed", "escalated", "all"]).default("all") }))
+    .query(async ({ input }) => {
+      const db = await getDb();
+      if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "DB unavailable" });
+
+      const rows = await db
+        .select({
+          id: tickets.id,
+          userId: tickets.userId,
+          userName: users.name,
+          userEmail: users.email,
+          subject: tickets.subject,
+          description: tickets.description,
+          status: tickets.status,
+          createdAt: tickets.createdAt,
+          closedAt: tickets.closedAt,
+        })
+        .from(tickets)
+        .innerJoin(users, eq(tickets.userId, users.id))
+        .where(input.status !== "all" ? eq(tickets.status, input.status) : undefined)
+        .orderBy(desc(tickets.createdAt))
+        .limit(100);
+
+      return rows;
+    }),
+
+  updateTicketStatus: superAdminProcedure
+    .input(z.object({ ticketId: z.number(), status: z.enum(["open", "closed", "escalated"]) }))
+    .mutation(async ({ input }) => {
+      const db = await getDb();
+      if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "DB unavailable" });
+
+      await db
+        .update(tickets)
+        .set({ status: input.status, closedAt: input.status === "closed" ? new Date() : null })
+        .where(eq(tickets.id, input.ticketId));
       return { success: true };
     }),
 
